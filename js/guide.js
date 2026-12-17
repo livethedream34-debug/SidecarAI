@@ -135,14 +135,42 @@ function stepCard(s, current) {
 
 /* ================= COACH BAR (on-page walkthrough) ================= */
 function startCoach(id) { try { sessionStorage.setItem(COACH, id); } catch (e) { /* ignore */ } const s = STEPS.find((x) => x.id === id); if (location.hash === '#' + s.route) SC.render(); else location.hash = '#' + s.route; }
+/* drag the coach box by its header; position is kept for this browser session and clamped to the window */
+const POS = 'sidecar-cgo-coach-pos';
+function placeCoach(c, x, y) {
+  const w = c.offsetWidth, h = c.offsetHeight, m = 8;
+  x = Math.min(Math.max(m, x), window.innerWidth - w - m); y = Math.min(Math.max(m, y), window.innerHeight - Math.min(h, 80) - m);
+  c.style.left = x + 'px'; c.style.top = y + 'px'; c.style.bottom = 'auto'; c.style.transform = 'none'; c.classList.add('moved');
+  return { x, y };
+}
+function makeDraggable(c) {
+  let saved = null; try { saved = JSON.parse(sessionStorage.getItem(POS)); } catch (e) { saved = null; }
+  if (saved) requestAnimationFrame(() => placeCoach(c, saved.x, saved.y));
+  let drag = null;
+  c.addEventListener('pointerdown', (e) => {
+    const h = e.target.closest('.coach-h'); if (!h || e.target.closest('button,a') || e.button !== 0) return;
+    const r = c.getBoundingClientRect(); drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, id: e.pointerId };
+    h.setPointerCapture(e.pointerId); c.classList.add('dragging'); e.preventDefault();
+  });
+  c.addEventListener('pointermove', (e) => { if (drag && e.pointerId === drag.id) placeCoach(c, e.clientX - drag.dx, e.clientY - drag.dy); });
+  const end = (e) => { if (!drag || e.pointerId !== drag.id) return; drag = null; c.classList.remove('dragging'); const r = c.getBoundingClientRect(); try { sessionStorage.setItem(POS, JSON.stringify({ x: r.left, y: r.top })); } catch (er) { /* ignore */ } };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+  c.addEventListener('dblclick', (e) => { if (!e.target.closest('.coach-h') || e.target.closest('button,a')) return; try { sessionStorage.removeItem(POS); } catch (er) { /* ignore */ } c.style.left = c.style.top = c.style.bottom = c.style.transform = ''; c.classList.remove('moved'); });
+  c.addEventListener('keydown', (e) => {
+    if (!e.target.closest('.coach-h') || !e.altKey || !/^Arrow/.test(e.key)) return;
+    const r = c.getBoundingClientRect(), st = e.shiftKey ? 50 : 15; const d = { ArrowLeft: [-st, 0], ArrowRight: [st, 0], ArrowUp: [0, -st], ArrowDown: [0, st] }[e.key];
+    const p = placeCoach(c, r.left + d[0], r.top + d[1]); try { sessionStorage.setItem(POS, JSON.stringify(p)); } catch (er) { /* ignore */ } e.preventDefault();
+  });
+  window.addEventListener('resize', () => { if (!c.isConnected || !c.classList.contains('moved')) return; const r = c.getBoundingClientRect(); placeCoach(c, r.left, r.top); });
+}
 function stopCoach() { try { sessionStorage.removeItem(COACH); } catch (e) { /* ignore */ } const c = $('#coach'); if (c) c.remove(); $$('.coach-hl').forEach((x) => x.classList.remove('coach-hl')); }
 SC.afterRender = function (routeId) {
   let id = null; try { id = sessionStorage.getItem(COACH); } catch (e) { id = null; }
   const s = id && STEPS.find((x) => x.id === id);
   let c = $('#coach'); if (!s) { if (c) c.remove(); updateStartBtn(); return; }
-  if (!c) { c = document.createElement('aside'); c.id = 'coach'; c.className = 'coach'; c.setAttribute('aria-label', 'Getting started guide'); document.body.appendChild(c); }
+  if (!c) { c = document.createElement('aside'); c.id = 'coach'; c.className = 'coach'; c.setAttribute('aria-label', 'Getting started guide'); document.body.appendChild(c); makeDraggable(c); }
   const i = STEPS.indexOf(s), done = isDone(s), here = routeId === s.route;
-  c.innerHTML = `<div class="coach-h"><span class="stepnum">${done ? '✓' : i + 1}</span><div style="flex:1;min-width:0"><div class="small muted">Get started · step ${i + 1} of ${STEPS.length}</div><b>${esc(s.title)}</b></div><button class="icon-btn" data-cx aria-label="Close guide">${SC.icon('x')}</button></div>
+  c.innerHTML = `<div class="coach-h" tabindex="0" title="Drag to move · double-click to reset · Alt+arrow keys to nudge"><span class="coach-grip" aria-hidden="true">⋮⋮</span><span class="stepnum">${done ? '✓' : i + 1}</span><div style="flex:1;min-width:0"><div class="small muted">Get started · step ${i + 1} of ${STEPS.length}</div><b>${esc(s.title)}</b></div><button class="icon-btn" data-cx aria-label="Close guide">${SC.icon('x')}</button></div>
     ${here ? `<ol class="steps coach-steps">${s.how.map((h) => `<li><span>${esc(h)}</span></li>`).join('')}</ol>` : `<p class="small" style="margin:8px 0">This step happens on <b>${esc(s.where)}</b>.</p><a class="btn sm primary" href="#${s.route}">Take me there</a>`}
     <div class="row coach-f"><button class="btn sm ghost" data-cp ${i ? '' : 'disabled'}>‹ Back</button><a class="btn sm ghost" href="#start">All steps</a><span class="spacer"></span>${done ? '<span class="badge b-ok">Done</span>' : `<button class="btn sm" data-cd>Mark done</button>`}<button class="btn sm primary" data-cn>${i < STEPS.length - 1 ? 'Next step ›' : 'Finish'}</button></div>`;
   $('[data-cx]', c).onclick = stopCoach;

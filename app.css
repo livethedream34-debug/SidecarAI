@@ -347,3 +347,10 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:16px 0}
 @media (prefers-reduced-motion:reduce){.coach-hl{animation:none}}
 @media (max-width:900px){.guide{grid-template-columns:1fr}.guide-toc{position:static;max-height:none}.www{grid-template-columns:1fr}.stepbody{padding-left:14px}}
 @media (max-width:600px){.start-btn span{display:none}#helpBtn{display:none}}
+/* draggable coach box */
+.coach-h{cursor:grab;user-select:none;touch-action:none;border-radius:8px}
+.coach-h:focus-visible{outline:2px solid var(--blue)}
+.coach.dragging{cursor:grabbing;opacity:.94;box-shadow:0 24px 60px rgba(0,0,0,.7),var(--glow)}
+.coach.dragging .coach-h{cursor:grabbing}
+.coach-grip{color:var(--mute);font-size:14px;letter-spacing:-3px;line-height:1;padding:0 2px}
+.coach-h:hover .coach-grip{color:var(--blue2)}
