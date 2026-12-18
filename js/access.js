@@ -9,9 +9,9 @@ const LEVELS = [['edit', 'Edit'], ['view', 'View only'], ['none', 'No access']];
 const LEVEL_NAME = { edit: 'Edit', view: 'View only', none: 'No access' };
 const ALWAYS = ['start', 'guide'];          // help pages everyone can open
 const ADMIN_ONLY = ['team', 'audit'];       // only Administrators
-const CROSS = ['recommendations', 'opportunities', 'finance', 'integrations', 'data', 'api', 'company', 'benchmarks', 'brief', 'calendar', 'exec', 'dashboard'];
+const CROSS = ['ai', 'recommendations', 'opportunities', 'finance', 'integrations', 'data', 'api', 'company', 'benchmarks', 'brief', 'calendar', 'exec', 'dashboard'];
 const COL_SEC = { evidence: 'evidence', recs: 'recommendations', decisions: 'decisions', kpis: 'kpis', bench: 'benchmarks', okrs: 'okrs', risks: 'risks', cadence: 'cadence', budgets: 'finance', opps: 'opportunities', contracts: 'contracts', compliance: 'compliance', integrations: 'integrations', nextactions: 'brief', align: 'dashboard', team: 'team' };
-const COPILOT = { id: 'copilot', label: 'Sidecar Copilot', group: 'Assistant', sub: 'The AI assistant reads every section, so only grant it to people who may see everything' };
+const COPILOT = { id: 'copilot', label: 'Sidecar Copilot', group: 'Assistant', sub: 'The AI assistant reads every section, so only grant it to people who may see everything. If an Administrator turns Copilot off on AI platforms, it is off for everyone.' };
 const PREVIEW = 'sidecar-cgo-preview-as';
 
 const AC = SC.access = { ready: false, user: null, me: null, owner: false, preview: null };
@@ -52,6 +52,7 @@ AC.previewEntry = () => (AC.preview && AC.realRole() === 'Admin' ? (store.data.t
 AC.role = function () { const p = AC.previewEntry(); if (p) return p.role === 'Admin' ? 'Admin' : 'Member'; return AC.realRole(); };
 AC.isAdmin = () => AC.role() === 'Admin';
 AC.level = function (id) {
+  if (id === 'copilot' && SC.copilotOn && !SC.copilotOn()) return 'none';
   if (ALWAYS.includes(id)) return 'edit';
   const role = AC.role();
   if (role === 'Admin') return 'edit';
@@ -70,6 +71,7 @@ AC.secOf = function (col, rec) {
 AC.mayWrite = function (col, rec) {
   if (AC.isAdmin()) return true;
   if (col === 'team') return false;
+  if (col === 'config' && rec && rec.id === 'ai') return false;
   const cur = SC.routeId, sec = AC.secOf(col, rec);
   if (!sec) return AC.canEdit(cur);
   return AC.canEdit(sec) || (AC.canEdit(cur) && CROSS.includes(cur));
@@ -97,6 +99,7 @@ AC.afterRender = function (id) {
   const lvl = AC.level(id), view = $('#view');
   document.body.classList.toggle('ro', lvl === 'view');
   const cb = $('#copilotBtn'); if (cb) cb.style.display = AC.can('copilot') ? '' : 'none';
+  document.body.classList.toggle('no-cp', !AC.can('copilot'));
   if (lvl === 'view' && view) {
     const n = document.createElement('div'); n.className = 'ro-note'; n.innerHTML = `${SC.icon('info')}<span><b>View only.</b> You can look at this section but not change it. Ask an Administrator if you need edit access.</span>`;
     view.prepend(n);

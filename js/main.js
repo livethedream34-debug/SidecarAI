@@ -32,6 +32,7 @@ const ROUTES = [
   { id: 'foundation', label: 'Launch foundation', group: 'Setup', icon: 'flag', sub: 'Entity, banking, insurance, SAM.gov and certifications for new companies' },
   { id: 'integrations', label: 'Integrations', group: 'Setup', icon: 'plug', sub: 'CRMs, GovCon platforms, accounting and productivity tools' },
   { id: 'api', label: 'API & data contract', group: 'Setup', icon: 'code', sub: 'Schemas, JSON drop and how other software connects' },
+  { id: 'ai', label: 'AI platforms', group: 'Setup', icon: 'ai', sub: 'Turn Copilot on or off, and run queries on your own AI platform with your own tokens' },
   { id: 'calendar', label: 'Calendar & reminders', group: 'Setup', icon: 'cal', sub: 'Every due date, plus Outlook reminder setup' },
   { id: 'data', label: 'Data & export', group: 'Setup', icon: 'data', sub: 'Quality checks, Excel import/export, backups' },
   { id: 'team', label: 'Team & access', group: 'Admin', icon: 'team', sub: 'Employees, Administrator or Member, and who can edit or view each section' },
