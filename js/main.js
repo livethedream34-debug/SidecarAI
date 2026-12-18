@@ -37,6 +37,7 @@ const ROUTES = [
   { id: 'data', label: 'Data & export', group: 'Setup', icon: 'data', sub: 'Quality checks, Excel import/export, backups' },
   { id: 'team', label: 'Team & access', group: 'Admin', icon: 'team', sub: 'Employees, Administrator or Member, and who can edit or view each section' },
   { id: 'audit', label: 'Change history', group: 'Admin', icon: 'hist', sub: 'Every change: the day, time and person who made it' },
+  { id: 'tours', label: 'Video tours', group: 'Help', icon: 'play', sub: '30–60 second animated explainers for each key section' },
   { id: 'guide', label: 'User guide', group: 'Help', icon: 'help', sub: 'How every section of the platform works, with links to each' }
 ];
 SC.ROUTES = ROUTES;

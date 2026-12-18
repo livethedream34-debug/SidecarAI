@@ -7,7 +7,7 @@ const V = SC.views;
 
 const LEVELS = [['edit', 'Edit'], ['view', 'View only'], ['none', 'No access']];
 const LEVEL_NAME = { edit: 'Edit', view: 'View only', none: 'No access' };
-const ALWAYS = ['start', 'guide'];          // help pages everyone can open
+const ALWAYS = ['start', 'guide', 'tours'];          // help pages everyone can open
 const ADMIN_ONLY = ['team', 'audit'];       // only Administrators
 const CROSS = ['ai', 'recommendations', 'opportunities', 'finance', 'integrations', 'data', 'api', 'company', 'benchmarks', 'brief', 'calendar', 'exec', 'dashboard'];
 const COL_SEC = { evidence: 'evidence', recs: 'recommendations', decisions: 'decisions', kpis: 'kpis', bench: 'benchmarks', okrs: 'okrs', risks: 'risks', cadence: 'cadence', budgets: 'finance', opps: 'opportunities', contracts: 'contracts', compliance: 'compliance', integrations: 'integrations', nextactions: 'brief', align: 'dashboard', team: 'team' };
