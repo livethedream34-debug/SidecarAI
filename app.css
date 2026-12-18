@@ -373,3 +373,5 @@ body.ro #view input:disabled,body.ro #view select:disabled,body.ro #view textare
 .acc-row select{min-height:38px}
 table.audit td.chg{font-size:13px;line-height:1.45;max-width:420px;word-break:break-word}
 @media (max-width:640px){.acc-row{grid-template-columns:1fr}}
+.bw-note{display:flex;gap:10px;align-items:flex-start;padding:10px 14px;margin-bottom:14px;border-radius:10px;border:1px solid rgba(212,165,92,.5);background:rgba(212,165,92,.07);font-size:14px;color:var(--ink2)}
+.bw-note b{color:#e3b873}.bw-note svg{width:18px;height:18px;flex:none;margin-top:2px;stroke:#d4a55c;fill:none;stroke-width:2}

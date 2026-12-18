@@ -393,6 +393,7 @@ const INT_CATALOG = [
   ['HubSpot', 'CRM', 'REST API', 'Opportunities, Marketing KPIs', 'Two-way', 'https://developers.hubspot.com/docs/api/overview'],
   ['Microsoft Dynamics 365', 'CRM', 'REST API', 'Opportunities, Evidence', 'Two-way', 'https://learn.microsoft.com/dynamics365/'],
   ['Zoho CRM', 'CRM', 'REST API', 'Opportunities', 'Inbound', 'https://www.zoho.com/crm/developer/docs/api/'],
+  ['BrassWolf AI', 'Government contracting', 'Manual entry', 'Primary platform for federal, state and local contracting: opportunities, contracts, compliance', 'Inbound', '', 'Planned'],
   ['SAM.gov (Contract Opportunities & Entity API)', 'Government contracting', 'REST API', 'Opportunities, Compliance (registration expiry)', 'Inbound', 'https://open.gsa.gov/api/get-opportunities-public-api/'],
   ['USAspending.gov', 'Government contracting', 'REST API', 'Market research, competitor awards, Contracts', 'Inbound', 'https://api.usaspending.gov/'],
   ['FPDS / SAM.gov Contract Awards', 'Government contracting', 'REST API', 'Contracts, past performance', 'Inbound', 'https://open.gsa.gov/api/'],
