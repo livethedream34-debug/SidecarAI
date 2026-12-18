@@ -279,7 +279,7 @@ const FIELDS2 = {
   ]
 };
 Object.assign(SC.FIELDS, FIELDS2);
-SC.FIELDS.item[2] = F('id', 'ID', 'ro', 'Permanent reference used by evidence, AI recommendations and decisions. <b>S-</b> Sales, <b>M-</b> Marketing, <b>P-</b> Product Direction, <b>CFO-/COO-/CGO-/CMO-/CTO-</b> executive responsibilities, <b>F-</b> launch foundation.');
+SC.FIELDS.item[1] = F('id', 'ID', 'ro', 'Permanent reference used by evidence, AI recommendations and decisions. <b>S-</b> Sales, <b>M-</b> Marketing, <b>P-</b> Product Direction, <b>CFO-/COO-/CGO-/CMO-/CTO-</b> executive responsibilities, <b>F-</b> launch foundation.');
 
 /* ---------- starter templates ---------- */
 const R = (workstream, item, dod, priority, kpi, aiNext, channel) => ({ workstream, item, dod, priority, kpi, aiNext, channel: channel || 'Document/Task' });

@@ -1,7 +1,7 @@
 /* Data layer: shared workspace via the artifact db capability, with a browser-only fallback */
 (function (SC) {
 'use strict';
-const COLS = ['items', 'align', 'evidence', 'recs', 'decisions', 'kpis', 'bench', 'nextactions', 'config', 'roleitems', 'okrs', 'risks', 'cadence', 'budgets', 'opps', 'contracts', 'compliance', 'integrations'];
+const COLS = ['items', 'align', 'evidence', 'recs', 'decisions', 'kpis', 'bench', 'nextactions', 'config', 'roleitems', 'okrs', 'risks', 'cadence', 'budgets', 'opps', 'contracts', 'compliance', 'integrations', 'team'];
 const LS_KEY = 'sidecar-cgo-v1';
 const listeners = [];
 const S = {
@@ -62,40 +62,89 @@ const queues = {};
 function dbWrite(col, id, data) {
   const key = col + '/' + id;
   const run = () => (data == null ? S.db.doc(key).delete() : S.db.doc(key).set(JSON.parse(JSON.stringify(data))));
-  queues[key] = (queues[key] || Promise.resolve()).then(run, run).catch((e) => {
+  queues[key] = (queues[key] || Promise.resolve()).then(run, run).then(() => true).catch((e) => {
     console.error(e);
     const code = e && (e.code || e.message);
-    if (code && /grant|writer|permission|denied/i.test(code)) { S.canWrite = false; S.emit('readonly'); }
+    const denied = code && /grant|writer|permission|denied/i.test(code);
+    if (denied && col === 'team') { SC.toast && SC.toast('Only people with the Editor role on this artifact can change Team & access. Ask the owner to make you an Editor.'); return false; }
+    if (denied) { S.canWrite = false; S.emit('readonly'); }
     SC.toast && SC.toast('Could not save ' + id + (code ? ' (' + code + ')' : '') + '.');
+    return false;
   });
   return queues[key];
+}
+/* section-level access (Team & access); refused writes re-render so inline controls snap back */
+function allowed(col, rec) {
+  if (!SC.access || SC.access.mayWrite(col, rec)) return true;
+  SC.toast('View only: you can’t change this section. Ask an Administrator for edit access.'); S.emit(col); return false;
 }
 S.save = function (col, rec, opts) {
   if (S.mode === 'loading') { SC.toast('Still connecting to the shared workspace — try again in a moment.'); return null; }
   if (!S.canWrite) { SC.toast('You have view-only access to this workspace.'); return null; }
+  if (!allowed(col, rec)) return null;
   const list = S.data[col];
   const i = list.findIndex((x) => x.id === rec.id);
   const prev = i >= 0 ? Object.assign({}, list[i]) : null;
   const next = Object.assign({}, rec);
-  if (!(opts && opts.noStamp)) { next.updatedAt = SC.nowISO(); next.updatedBy = S.me || ''; }
+  if (!(opts && opts.noStamp)) { const a = actor(); next.updatedAt = SC.nowISO(); next.updatedBy = a.name || a.email || ''; next.updatedById = a.uid || ''; }
   if (i >= 0) list[i] = next; else list.push(next);
   sortCol(col);
-  if (S.mode === 'db') dbWrite(col, next.id, next); else persistLocal();
+  if (S.mode === 'db') dbWrite(col, next.id, next).then((ok) => { if (ok) audit(prev ? 'Updated' : 'Created', col, next, prev); else if (col === 'team') { const L = S.data.team, j = L.findIndex((x) => x.id === next.id); if (j >= 0) { if (prev) L[j] = prev; else L.splice(j, 1); } S.emit(col); } });
+  else { persistLocal(); audit(prev ? 'Updated' : 'Created', col, next, prev); }
   S.emit(col);
   return prev;
 };
 S.remove = function (col, id) {
   if (!S.canWrite) { SC.toast('You have view-only access to this workspace.'); return null; }
   const list = S.data[col]; const i = list.findIndex((x) => x.id === id); if (i < 0) return null;
+  if (!allowed(col, list[i])) return null;
   const prev = list.splice(i, 1)[0];
-  if (S.mode === 'db') dbWrite(col, id, null); else persistLocal();
+  if (S.mode === 'db') dbWrite(col, id, null).then((ok) => { if (ok) audit('Deleted', col, prev, null); });
+  else { persistLocal(); audit('Deleted', col, prev, null); }
   S.emit(col); return prev;
+};
+
+/* ---- change history: one document per change in the "audit" collection ---- */
+const AUDIT_LS = 'sidecar-cgo-audit';
+const SKIP = ['updatedAt', 'updatedBy', 'updatedById', 'order'];
+const actor = () => (SC.access ? SC.access.actor() : { uid: '', email: '', name: S.me || '' });
+const short = (v) => { if (v == null) return ''; const s = typeof v === 'object' ? JSON.stringify(v) : String(v); return s.length > 160 ? s.slice(0, 157) + '…' : s; };
+const labelOf = (r) => r ? String(r.item || r.name || r.title || r.objective || r.kpi || r.q || r.metric || r.profile && (r.profile + ' · ' + r.mode) || '').slice(0, 120) : '';
+function diff(prev, next) {
+  const keys = new Set(Object.keys(prev || {}).concat(Object.keys(next || {}))); const out = [];
+  keys.forEach((k) => { if (SKIP.includes(k) || k === 'id') return; const a = short(prev ? prev[k] : ''), b = short(next ? next[k] : ''); if (a !== b) out.push(prev ? { f: k, from: a, to: b } : { f: k, to: b }); });
+  return out.slice(0, 30);
+}
+S.auditLog = [];
+function audit(action, col, rec, prev) {
+  const changes = action === 'Deleted' ? [] : diff(prev, rec).filter((c) => !(action === 'Created' && c.to === ''));
+  if (action === 'Updated' && !changes.length) return;
+  const a = actor();
+  const e = { id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: SC.nowISO(), uid: a.uid, email: a.email, name: a.name, action, col, docId: rec && rec.id || '', label: labelOf(rec), section: (SC.access && SC.access.secOf(col, rec)) || SC.routeId || '', changes };
+  writeAudit(e);
+}
+S.logEvent = (action, col, label, changes) => { const a = actor(); writeAudit({ id: 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), at: SC.nowISO(), uid: a.uid, email: a.email, name: a.name, action, col, docId: '', label, section: SC.routeId || '', changes: changes || [] }); };
+function writeAudit(e) {
+  if (S.mode === 'db') { S.db.doc('audit/' + e.id).set(e).catch((err) => console.error('audit', err)); if (!auditWatched) S.auditLog.unshift(e); }
+  else { S.auditLog.unshift(e); S.auditLog = S.auditLog.slice(0, 1000); try { localStorage.setItem(AUDIT_LS, JSON.stringify(S.auditLog)); } catch (er) { /* ignore */ } }
+}
+let auditWatched = false;
+S.watchAudit = function () {
+  if (auditWatched || S.mode !== 'db') return; auditWatched = true; S.auditLoading = true;
+  const t = setTimeout(() => { S.auditLoading = false; S.emit('audit'); }, 10000);
+  try {
+    S.db.collection('audit').orderBy('at', 'desc').limit(500).onSnapshot((snap) => {
+      clearTimeout(t); S.auditLoading = false; S.auditLog = snap.docs.map((d) => d.data()); S.emit('audit');
+    }, (err) => { clearTimeout(t); S.auditLoading = false; console.error(err); SC.toast('Could not read the change history' + (err && err.code ? ' (' + err.code + ')' : '') + '.'); S.emit('audit'); });
+  } catch (e) { clearTimeout(t); S.auditLoading = false; console.error(e); }
 };
 S.saveCfg = (patch) => S.save('config', Object.assign({}, S.cfg(), patch, { id: 'main' }));
 S.saveBrief = (patch) => S.save('config', Object.assign({ priorities: [] }, S.brief(), patch, { id: 'brief' }));
 /* write many records with progress (template load, imports) */
 S.bulk = async function (d, onProgress) {
-  const jobs = []; COLS.forEach((c) => (d[c] || []).forEach((r) => jobs.push([c, r])));
+  const jobs = []; COLS.forEach((c) => { if (c !== 'team') (d[c] || []).forEach((r) => jobs.push([c, r])); });
+  const per = {}; jobs.forEach(([c]) => { per[c] = (per[c] || 0) + 1; });
+  S.logEvent('Imported', '*', jobs.length + ' records', Object.keys(per).map((c) => ({ f: c, to: per[c] + ' records' })));
   let n = 0;
   for (const [c, r] of jobs) {
     const list = S.data[c]; const i = list.findIndex((x) => x.id === r.id);
@@ -143,6 +192,7 @@ S.start = async function () {
 function startLocal() {
   S.mode = 'local';
   const saved = loadLocal();
+  try { S.auditLog = JSON.parse(localStorage.getItem(AUDIT_LS) || '[]'); } catch (e) { S.auditLog = []; }
   S.data = saved || fromTemplate(S.seed);
   COLS.forEach(sortCol);
   if (!saved) persistLocal();

@@ -34,9 +34,12 @@ const ROUTES = [
   { id: 'api', label: 'API & data contract', group: 'Setup', icon: 'code', sub: 'Schemas, JSON drop and how other software connects' },
   { id: 'calendar', label: 'Calendar & reminders', group: 'Setup', icon: 'cal', sub: 'Every due date, plus Outlook reminder setup' },
   { id: 'data', label: 'Data & export', group: 'Setup', icon: 'data', sub: 'Quality checks, Excel import/export, backups' },
+  { id: 'team', label: 'Team & access', group: 'Admin', icon: 'team', sub: 'Employees, Administrator or Member, and who can edit or view each section' },
+  { id: 'audit', label: 'Change history', group: 'Admin', icon: 'hist', sub: 'Every change: the day, time and person who made it' },
   { id: 'guide', label: 'User guide', group: 'Help', icon: 'help', sub: 'How every section of the platform works, with links to each' }
 ];
-const visible = () => ROUTES.filter((r) => r.group !== 'GovCon' || store.company().govcon !== 'No');
+SC.ROUTES = ROUTES;
+const visible = () => ROUTES.filter((r) => (r.group !== 'GovCon' || store.company().govcon !== 'No') && SC.access.can(r.id));
 const route = () => { const parts = (location.hash || '').slice(1).split('/'); const h = parts[0]; SC.routeArg = parts.slice(1).join('/'); return ROUTES.find((r) => r.id === h) || ROUTES.find((r) => r.id === 'dashboard'); };
 
 function counts() {
@@ -63,7 +66,7 @@ function sync() {
 }
 let pending = false;
 SC.render = function () {
-  const r = route(); nav(); sync();
+  const r = route(); SC.routeId = r.id; nav(); sync();
   $('#pageTitle').textContent = r.label.charAt(0).toUpperCase() + r.label.slice(1); $('#pageSub').textContent = r.sub;
   document.title = 'Sidecar AI · ' + r.label.charAt(0).toUpperCase() + r.label.slice(1);
   const view = $('#view'); const el = document.createElement('div');
@@ -73,10 +76,11 @@ SC.render = function () {
   }
   const y = window.scrollY;
   view.replaceChildren(el);
-  try { (SC.views[r.id] ? SC.views[r.id](el) : SC.views.checklist(el, r.id)); }
+  try { if (!SC.access.can(r.id)) SC.access.blocked(el, r.id); else (SC.views[r.id] ? SC.views[r.id](el) : SC.views.checklist(el, r.id)); }
   catch (e) { console.error(e); el.innerHTML = `<div class="empty"><h3>This view hit a problem</h3><p>${esc(e.message)}</p></div>`; }
   window.scrollTo(0, y);
   SC.copilotRefresh && SC.copilotRefresh();
+  SC.access.afterRender(r.id);
   SC.afterRender && SC.afterRender(r.id);
 };
 ['sales', 'marketing', 'product'].forEach((k) => { SC.views[k] = (el) => SC.views.checklist(el, k); });
@@ -92,6 +96,7 @@ window.addEventListener('hashchange', () => { SC.closeDrawer(); $('#side').class
 $('#menuBtn').onclick = () => { $('#side').classList.add('on'); $('#scrim').classList.add('on'); };
 $('#scrim').onclick = () => { SC.closeDrawer(); SC.closeCopilot(); $('#side').classList.remove('on'); $('#scrim').classList.remove('on'); };
 $('#copilotBtn').onclick = () => SC.openCopilot();
+const openCp = SC.openCopilot; SC.openCopilot = function () { if (!SC.access.can('copilot')) { SC.toast('Copilot isn’t turned on for you. Ask an Administrator.'); return; } return openCp.apply(this, arguments); };
 $('#startBtn').onclick = () => { location.hash = '#start'; };
 $('#helpBtn').onclick = () => { const r = route(); location.hash = '#guide' + (r.id === 'guide' || r.id === 'start' ? '' : '/' + r.id); };
 
@@ -102,18 +107,19 @@ function palette() {
     const draw = () => {
       const t = q.value.trim().toLowerCase(); const d = store.data;
       const pages = visible().map((r) => ({ t: r.label, s: 'Page', go: () => { location.hash = '#' + r.id; } }));
-      const pool = pages.concat(d.items.map((i) => ({ t: i.id + ' · ' + i.item, s: i.cat + ' · ' + (i.owner || 'unassigned') + ' · ' + i.status, k: i.dod + ' ' + i.workstream + ' ' + i.owner, go: () => SC.editItem(i.id) })),
-        d.evidence.map((e) => ({ t: e.id + ' · ' + (e.metric || e.recordType || 'Evidence'), s: 'Evidence · ' + (e.category || ''), k: e.narrative, go: () => SC.editEvidence(e.id) })),
-        d.recs.map((r) => ({ t: r.id + ' · ' + (r.checklistId || '') + ' → ' + (r.propStatus || ''), s: 'Recommendation · ' + (r.decision || 'Pending Review'), k: r.summary, go: () => SC.editRec(r.id) })),
-        d.decisions.map((x) => ({ t: x.id + ' · ' + (x.checklistRef || ''), s: 'Decision · ' + (x.decision || ''), k: x.rationale, go: () => SC.editDecision(x.id) })),
-        d.kpis.map((k) => ({ t: k.kpi + (k.week ? ' · ' + SC.fmtShort(k.week) : ''), s: 'KPI · ' + k.category, go: () => SC.editKpi(k.id) })),
-        d.roleitems.map((i) => ({ t: i.id + ' · ' + i.item, s: i.cat + ' · ' + (i.owner || 'unassigned') + ' · ' + i.status, k: i.dod + ' ' + i.workstream, go: () => SC.editItem(i.id) })),
-        d.opps.map((o) => ({ t: o.id + ' · ' + o.name, s: 'Opportunity · ' + (o.agency || '') + ' · ' + o.stage, k: o.solicitation + ' ' + o.notes, go: () => SC.editOpp(o.id) })),
-        d.contracts.map((o) => ({ t: o.id + ' · ' + o.name, s: 'Contract · ' + (o.agency || ''), k: o.number, go: () => SC.editContract(o.id) })),
-        d.risks.map((o) => ({ t: o.id + ' · ' + o.title, s: 'Risk · ' + (o.role || ''), k: o.mitigation, go: () => SC.editRisk(o.id) })),
-        d.compliance.map((o) => ({ t: o.name, s: 'Compliance · ' + (o.category || ''), go: () => SC.editComp(o.id) })),
-        d.okrs.map((o) => ({ t: o.objective, s: 'OKR · ' + o.role + ' · ' + o.quarter, go: () => SC.editOkr(o.id) })),
-        d.integrations.map((o) => ({ t: o.name, s: 'Integration · ' + (o.status || ''), go: () => SC.editIntegration(o.id) })));
+      let pool = pages.concat(d.items.map((i) => ({ t: i.id + ' · ' + i.item, s: i.cat + ' · ' + (i.owner || 'unassigned') + ' · ' + i.status, k: i.dod + ' ' + i.workstream + ' ' + i.owner, sec: SC.CAT_KEY[i.cat], go: () => SC.editItem(i.id) })),
+        d.evidence.map((e) => ({ t: e.id + ' · ' + (e.metric || e.recordType || 'Evidence'), s: 'Evidence · ' + (e.category || ''), k: e.narrative, sec: 'evidence', go: () => SC.editEvidence(e.id) })),
+        d.recs.map((r) => ({ t: r.id + ' · ' + (r.checklistId || '') + ' → ' + (r.propStatus || ''), s: 'Recommendation · ' + (r.decision || 'Pending Review'), k: r.summary, sec: 'recommendations', go: () => SC.editRec(r.id) })),
+        d.decisions.map((x) => ({ t: x.id + ' · ' + (x.checklistRef || ''), s: 'Decision · ' + (x.decision || ''), k: x.rationale, sec: 'decisions', go: () => SC.editDecision(x.id) })),
+        d.kpis.map((k) => ({ t: k.kpi + (k.week ? ' · ' + SC.fmtShort(k.week) : ''), s: 'KPI · ' + k.category, sec: 'kpis', go: () => SC.editKpi(k.id) })),
+        d.roleitems.map((i) => ({ t: i.id + ' · ' + i.item, s: i.cat + ' · ' + (i.owner || 'unassigned') + ' · ' + i.status, k: i.dod + ' ' + i.workstream, sec: i.cat === 'Foundation' ? 'foundation' : String(i.cat).toLowerCase(), go: () => SC.editItem(i.id) })),
+        d.opps.map((o) => ({ t: o.id + ' · ' + o.name, s: 'Opportunity · ' + (o.agency || '') + ' · ' + o.stage, k: o.solicitation + ' ' + o.notes, sec: 'opportunities', go: () => SC.editOpp(o.id) })),
+        d.contracts.map((o) => ({ t: o.id + ' · ' + o.name, s: 'Contract · ' + (o.agency || ''), k: o.number, sec: 'contracts', go: () => SC.editContract(o.id) })),
+        d.risks.map((o) => ({ t: o.id + ' · ' + o.title, s: 'Risk · ' + (o.role || ''), k: o.mitigation, sec: 'risks', go: () => SC.editRisk(o.id) })),
+        d.compliance.map((o) => ({ t: o.name, s: 'Compliance · ' + (o.category || ''), sec: 'compliance', go: () => SC.editComp(o.id) })),
+        d.okrs.map((o) => ({ t: o.objective, s: 'OKR · ' + o.role + ' · ' + o.quarter, sec: 'okrs', go: () => SC.editOkr(o.id) })),
+        d.integrations.map((o) => ({ t: o.name, s: 'Integration · ' + (o.status || ''), sec: 'integrations', go: () => SC.editIntegration(o.id) })));
+      pool = pool.filter((p) => !p.sec || SC.access.can(p.sec));
       res = (t ? pool.filter((p) => (p.t + ' ' + p.s + ' ' + (p.k || '')).toLowerCase().includes(t)) : pages).slice(0, 40); sel = Math.min(sel, res.length - 1);
       L.innerHTML = res.map((p, i) => `<div class="pal-item ${i === sel ? 'on' : ''}" data-i="${i}" role="option"><div style="flex:1;min-width:0"><div>${esc(p.t)}</div><div class="t2">${esc(p.s)}</div></div></div>`).join('') || '<p class="muted" style="padding:12px">No matches.</p>';
     };
@@ -143,6 +149,7 @@ SC.guide = function () {
 /* boot */
 SC.render();
 store.start().then(() => {
+  SC.access.init();
   if (store.mode === 'local') SC.banner('<span>Working in <b>this browser only</b> — open this page from Claude to use the shared, synced workspace. Use <a href="#data">Data &amp; export</a> to back up.</span>', '', true);
   SC.render();
 });
