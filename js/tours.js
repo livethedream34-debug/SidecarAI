@@ -93,7 +93,7 @@ T.brief = { title: 'Monday brief', route: 'brief', scenes: [
   { kind: 'form', dur: 8, head: 'Five priorities', fields: [['Priority 1', 'Close the $1.4M pipeline gap', 'Owner: Dana'], ['Priority 2', 'Approve Q1 marketing plan', 'Owner: Lee'], ['Priority 3', 'Renew SAM.gov registration', 'Owner: COO']], cap: 'Edit the five priorities and any section, then copy it or draft it straight into Outlook.' },
   { kind: 'end', dur: 5, title: 'Send it every Monday', sub: 'Command → Monday brief', cap: 'Copy, send, done in five minutes.' }
 ] };
-const ROUTE_TOUR = { dashboard: 'dashboard', reports: 'dashboard', start: 'start', sales: 'checklist', marketing: 'checklist', product: 'checklist', evidence: 'aiflow', recommendations: 'aiflow', decisions: 'aiflow', exec: 'exec', cfo: 'exec', coo: 'exec', cgo: 'exec', cmo: 'exec', cto: 'exec', okrs: 'okrs', finance: 'finance', risks: 'risks', opportunities: 'govcon', contracts: 'govcon', compliance: 'govcon', team: 'team', audit: 'team', ai: 'ai', brief: 'brief' };
+const ROUTE_TOUR = { dashboard: 'dashboard', reports: 'dashboard', start: 'start', sales: 'checklist', marketing: 'checklist', product: 'checklist', evidence: 'aiflow', recommendations: 'aiflow', decisions: 'aiflow', exec: 'exec', cfo: 'exec', coo: 'exec', cgo: 'exec', cmo: 'exec', cto: 'exec', chro: 'exec', okrs: 'okrs', finance: 'finance', risks: 'risks', opportunities: 'govcon', contracts: 'govcon', compliance: 'govcon', team: 'team', audit: 'team', ai: 'ai', brief: 'brief' };
 const total = (t) => t.scenes.reduce((a, s) => a + s.dur, 0);
 
 /* ---------- scene renderer ---------- */

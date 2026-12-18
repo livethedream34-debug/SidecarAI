@@ -9,10 +9,10 @@ const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const REM_KEY = 'sidecar-cgo-reminders';
 
 /* ---------- record helpers ---------- */
-const DATE_KEYS = ['targetDate', 'dueDate', 'proposalDue', 'rfiDue', 'nextDate', 'reviewDate', 'expires', 'popEnd', 'awardDate', 'propDue', 'date'];
+const DATE_KEYS = ['targetDate', 'closeDate', 'startDate', 'dueDate', 'proposalDue', 'rfiDue', 'nextDate', 'reviewDate', 'expires', 'popEnd', 'awardDate', 'propDue', 'date'];
 const TITLE_KEYS = ['item', 'title', 'name', 'q', 'summary', 'metric', 'dept', 'tool', 'ref'];
-const ASSIGNABLE = ['items', 'roleitems', 'opps', 'contracts', 'compliance', 'risks', 'cadence', 'budgets', 'integrations', 'evidence', 'recs', 'decisions', 'kpis'];
-const OPEN = { opps: 'editOpp', contracts: 'editContract', compliance: 'editComp', integrations: 'editIntegration', risks: 'editRisk', cadence: 'editCadence', budgets: 'editBudget', evidence: 'editEvidence', recs: 'editRec', decisions: 'editDecision', kpis: 'editKpi' };
+const ASSIGNABLE = ['items', 'roleitems', 'deals', 'positions', 'opps', 'contracts', 'compliance', 'risks', 'cadence', 'budgets', 'integrations', 'evidence', 'recs', 'decisions', 'kpis'];
+const OPEN = { deals: 'editDeal', positions: 'editPosition', opps: 'editOpp', contracts: 'editContract', compliance: 'editComp', integrations: 'editIntegration', risks: 'editRisk', cadence: 'editCadence', budgets: 'editBudget', evidence: 'editEvidence', recs: 'editRec', decisions: 'editDecision', kpis: 'editKpi' };
 const dateOf = (r) => { for (const k of DATE_KEYS) if (r && /^\d{4}-\d{2}-\d{2}$/.test(r[k] || '')) return r[k]; return ''; };
 const titleOf = (r) => { for (const k of TITLE_KEYS) if (r && r[k]) return String(r[k]); return ''; };
 const statusOf = (r) => r.status || r.stage || r.reviewStatus || r.decision || '';

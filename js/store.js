@@ -1,7 +1,7 @@
 /* Data layer: shared workspace via the artifact db capability, with a browser-only fallback */
 (function (SC) {
 'use strict';
-const COLS = ['items', 'align', 'evidence', 'recs', 'decisions', 'kpis', 'bench', 'nextactions', 'config', 'roleitems', 'okrs', 'risks', 'cadence', 'budgets', 'opps', 'contracts', 'compliance', 'integrations', 'team'];
+const COLS = ['items', 'align', 'evidence', 'recs', 'decisions', 'kpis', 'bench', 'nextactions', 'config', 'roleitems', 'okrs', 'risks', 'cadence', 'budgets', 'opps', 'contracts', 'compliance', 'integrations', 'team', 'deals', 'positions'];
 const LS_KEY = 'sidecar-cgo-v1';
 const listeners = [];
 const S = {

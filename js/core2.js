@@ -5,18 +5,19 @@ const F = (k, label, type, help, extra) => Object.assign({ k, label, type, help 
 const pad = (n) => String(n).padStart(2, '0');
 
 /* ---------- executive roles ---------- */
-const ROLES = ['CFO', 'COO', 'CGO', 'CMO', 'CTO'];
+const ROLES = ['CFO', 'COO', 'CGO', 'CMO', 'CTO', 'CHRO'];
 const ROLE_CATS = ROLES.concat(['Foundation']);
-const ROLE_NAME = { CFO: 'Chief Financial Officer', COO: 'Chief Operating Officer', CGO: 'Chief Growth Officer', CMO: 'Chief Marketing Officer', CTO: 'Chief Technology Officer', Foundation: 'Company launch foundation' };
+const ROLE_NAME = { CFO: 'Chief Financial Officer', COO: 'Chief Operating Officer', CGO: 'Chief Growth Officer', CMO: 'Chief Marketing Officer', CTO: 'Chief Technology Officer', CHRO: 'Chief People Officer (CHRO)', Foundation: 'Company launch foundation' };
 const ROLE_FOCUS = {
   CFO: 'Cash, runway, budgets, forecasting, close, controls, funding and pricing economics.',
   COO: 'Operating cadence, delivery, hiring and people, vendors, process quality and scale.',
   CGO: 'Growth strategy, pipeline coverage, revenue mix, new markets, partnerships and capture.',
   CMO: 'Brand, positioning, demand generation, content, events and marketing-sourced pipeline.',
   CTO: 'Product architecture, engineering velocity, security and compliance, data and AI, tooling.',
+  CHRO: 'Workforce plan, hiring, onboarding, performance, engagement, retention and HR compliance.',
   Foundation: 'The registrations, accounts and controls a new company needs before it can sell — commercial and federal.'
 };
-const ROLE_COLOR = { CFO: '#3ddc97', COO: '#ffb020', CGO: '#1fa3ff', CMO: '#ff8a1f', CTO: '#7ee0ff', Foundation: '#b9c7dc' };
+const ROLE_COLOR = { CFO: '#3ddc97', COO: '#ffb020', CGO: '#1fa3ff', CMO: '#ff8a1f', CTO: '#7ee0ff', CHRO: '#c58bff', Foundation: '#b9c7dc' };
 ROLE_CATS.forEach((r) => { SC.CAT_KEY[r] = r.toLowerCase(); SC.KEY_CAT[r.toLowerCase()] = r; SC.CAT_PREFIX[r] = r === 'Foundation' ? 'F' : r; SC.COLORS[r] = ROLE_COLOR[r]; });
 SC.anyItem = (id) => SC.store.get('items', id) || SC.store.get('roleitems', id);
 SC.colOf = (cat) => (ROLE_CATS.includes(cat) ? 'roleitems' : 'items');
@@ -141,7 +142,8 @@ const FIELDS2 = {
     F('coo', 'COO', 'text', 'Owner of operating cadence, delivery and people.', { list: 'owners' }),
     F('cgo', 'CGO', 'text', 'Owner of growth strategy, pipeline and capture.', { list: 'owners' }),
     F('cmo', 'CMO', 'text', 'Owner of brand and demand.', { list: 'owners' }),
-    F('cto', 'CTO', 'text', 'Owner of product engineering, security and data.', { list: 'owners' })
+    F('cto', 'CTO', 'text', 'Owner of product engineering, security and data.', { list: 'owners' }),
+    F('chro', 'CHRO / People lead', 'text', 'Owner of the headcount plan, hiring, performance and HR compliance.', { list: 'owners' })
   ],
   finance: [
     { sec: 'Starting point (this month)' },
@@ -327,6 +329,14 @@ const ROLE_SEED = {
     R('Tooling', 'Systems map and integration plan', 'Every system mapped with owner and integration method (see Integrations).', 'Medium', 'All core systems mapped', 'Fill in the Integrations catalog with status and owners.'),
     R('Resilience', 'Backup, disaster recovery and incident response', 'Tested backup restore and written incident response plan.', 'Medium', 'DR test passed in last 12 months', 'Schedule a restore test and a tabletop exercise.')
   ],
+  CHRO: [
+    R('Workforce planning', 'Build the 12-month headcount plan', 'Every role by department with start date, fully loaded cost and approval status in People & headcount.', 'Critical', 'Plan approved; spend within ±5%', 'Collect hiring requests from each executive and tie each role to a revenue or delivery need.'),
+    R('Recruiting', 'Stand up a repeatable hiring process', 'Scorecards, structured interviews and offer approvals for every open role.', 'High', 'Time to fill ≤ 45 days', 'Write a scorecard for the next three open roles first.'),
+    R('Onboarding', 'Give every new hire a 30-60-90 plan', 'Written 30-60-90 plan, a buddy and day-one system access for every hire.', 'High', 'New hires on plan at day 90', 'Template the plan and attach it to each accepted offer.'),
+    R('Performance', 'Run goals and a review cycle', 'Individual goals linked to company OKRs; reviews twice a year with calibration.', 'Medium', '100% of staff with current goals', 'Link each person’s goals to an OKR on Strategy & cascade.'),
+    R('Retention', 'Measure engagement and protect key people', 'Quarterly pulse survey and stay interviews for key roles, with actions tracked.', 'Medium', 'Regretted attrition < 10%', 'Run a five-question pulse survey this quarter.'),
+    R('Compliance', 'Keep HR compliance and policies current', 'Handbook, I-9/E-Verify, required postings, trainings and benefits compliance current in every state you employ in.', 'High', 'Zero open HR compliance gaps', 'Audit the handbook and required trainings state by state.')
+  ],
   Foundation: [
     R('Entity', 'Form the legal entity and get an EIN', 'Entity formed, operating agreement or bylaws signed, IRS EIN issued.', 'Critical', 'Done', 'Use a registered agent in your state of formation.'),
     R('Entity', 'Open business bank accounts', 'Operating and payroll accounts open with dual-approval controls.', 'Critical', 'Done', 'Separate operating and reserve accounts.'),
@@ -343,7 +353,8 @@ const ROLE_SEED = {
 function opsStarter(have, cfg) {
   const d = {}, now = SC.nowISO(), q = quarterOf(new Date(Date.now() + 45 * 864e5)), y = new Date().getFullYear();
   const need = (c) => !have || !(have[c] && have[c].length);
-  if (need('roleitems')) d.roleitems = ROLE_CATS.flatMap((cat) => ROLE_SEED[cat].map((r, i) => Object.assign({ id: SC.CAT_PREFIX[cat] + '-' + pad(i + 1), cat, status: 'Not Started', owner: '', targetDate: '', actual: '', lastUpdated: '', nextAction: '', notes: '', order: i, updatedAt: now }, r)));
+  const missingCats = ROLE_CATS.filter((cat) => !have || !(have.roleitems || []).some((i) => i.cat === cat));
+  if (missingCats.length) d.roleitems = missingCats.flatMap((cat) => ROLE_SEED[cat].map((r, i) => Object.assign({ id: SC.CAT_PREFIX[cat] + '-' + pad(i + 1), cat, status: 'Not Started', owner: '', targetDate: '', actual: '', lastUpdated: '', nextAction: '', notes: '', order: i, updatedAt: now }, r)));
   if (need('okrs')) d.okrs = [
     ['CFO', 'Extend runway and tighten forecasting', [['Months of runway', 12, 18, 12, 'months'], ['13-week forecast accuracy', 80, 95, 80, '%']]],
     ['COO', 'Run a predictable operating rhythm', [['Leadership meetings held with notes', 0, 13, 0, 'meetings'], ['Core SOPs published', 0, 10, 0, 'SOPs']]],

@@ -9,8 +9,8 @@ const LEVELS = [['edit', 'Edit'], ['view', 'View only'], ['none', 'No access']];
 const LEVEL_NAME = { edit: 'Edit', view: 'View only', none: 'No access' };
 const ALWAYS = ['start', 'guide', 'tours', 'mytasks'];          // help pages everyone can open
 const ADMIN_ONLY = ['team', 'audit'];       // only Administrators
-const CROSS = ['ai', 'recommendations', 'opportunities', 'finance', 'integrations', 'data', 'api', 'company', 'benchmarks', 'brief', 'calendar', 'exec', 'dashboard'];
-const COL_SEC = { evidence: 'evidence', recs: 'recommendations', decisions: 'decisions', kpis: 'kpis', bench: 'benchmarks', okrs: 'okrs', risks: 'risks', cadence: 'cadence', budgets: 'finance', opps: 'opportunities', contracts: 'contracts', compliance: 'compliance', integrations: 'integrations', nextactions: 'brief', align: 'dashboard', team: 'team' };
+const CROSS = ['raci', 'prioritize', 'strategy', 'ceo', 'board', 'methods', 'ai', 'recommendations', 'opportunities', 'finance', 'integrations', 'data', 'api', 'company', 'benchmarks', 'brief', 'calendar', 'exec', 'dashboard'];
+const COL_SEC = { evidence: 'evidence', recs: 'recommendations', decisions: 'decisions', kpis: 'kpis', bench: 'benchmarks', okrs: 'okrs', risks: 'risks', cadence: 'cadence', budgets: 'finance', opps: 'opportunities', contracts: 'contracts', compliance: 'compliance', integrations: 'integrations', deals: 'crm', positions: 'people', nextactions: 'brief', align: 'dashboard', team: 'team' };
 const COPILOT = { id: 'copilot', label: 'Sidecar Copilot', group: 'Assistant', sub: 'The AI assistant reads every section, so only grant it to people who may see everything. If an Administrator turns Copilot off on AI platforms, it is off for everyone.' };
 const PREVIEW = 'sidecar-cgo-preview-as';
 
@@ -65,7 +65,7 @@ AC.canEdit = (id) => AC.level(id) === 'edit';
 AC.secOf = function (col, rec) {
   if (col === 'items') return SC.CAT_KEY[rec && rec.cat] || null;
   if (col === 'roleitems') return rec && rec.cat ? (rec.cat === 'Foundation' ? 'foundation' : rec.cat.toLowerCase()) : null;
-  if (col === 'config') return { company: 'company', finance: 'finance', brief: 'brief' }[rec && rec.id] || null;
+  if (col === 'config') return { company: 'company', finance: 'finance', brief: 'brief', methods: 'methods', canvas: 'strategy', scen: 'scenarios', cash13: 'scenarios', board: 'board', crm: 'crm' }[rec && rec.id] || null;
   return COL_SEC[col] || null;
 };
 AC.mayWrite = function (col, rec) {

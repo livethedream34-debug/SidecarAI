@@ -31,7 +31,7 @@ const QUERIES = [
 
 /* ---------- context pack: only sections this person may see ---------- */
 const PEOPLE_KEY = 'sidecar-cgo-ai-people';
-const PERSON_FIELDS = ['owner', 'propOwner', 'approvedBy', 'maker', 'contact', 'signer', 'cfo', 'coo', 'cgo', 'cmo', 'cto'];
+const PERSON_FIELDS = ['owner', 'propOwner', 'approvedBy', 'maker', 'contact', 'signer', 'cfo', 'coo', 'cgo', 'cmo', 'cto', 'chro'];
 const DROP = ['updatedBy', 'updatedById', 'order', 'extId'];
 const can = (id) => !SC.access || SC.access.can(id);
 const pick = (o, keys) => { const r = {}; keys.forEach((k) => { if (o[k] !== undefined && o[k] !== '' && o[k] !== null) r[k] = o[k]; }); return r; };

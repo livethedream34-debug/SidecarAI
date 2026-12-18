@@ -109,7 +109,7 @@ const baseInsights = SC.insights;
 SC.insights = () => execAlerts().filter((i) => i.hot).concat(baseInsights());
 
 /* ================= ROLE PAGES ================= */
-['cfo', 'coo', 'cgo', 'cmo', 'cto', 'foundation'].forEach((key) => {
+['cfo', 'coo', 'cgo', 'cmo', 'cto', 'chro', 'foundation'].forEach((key) => {
   V[key] = function (el) {
     const r = SC.KEY_CAT[key], d = store.data;
     if (!d.roleitems.some((i) => i.cat === r)) { el.innerHTML = SC.starterCard(['roleitems'], 'executive responsibilities'); const w = document.createElement('div'); el.appendChild(w); SC.mountStarter(el); SC.views.checklist(w, key); return; }
