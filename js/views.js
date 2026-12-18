@@ -4,6 +4,7 @@
 const { esc, $, $$, badge, opts, store } = SC;
 const ui = SC.ui = { filters: {}, mode: {}, customizing: false };
 const ICON = {
+  bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/>', task: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m8 12 2.5 2.5L16 9"/>',
   dash: '<path d="M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-4H4zM14 4v4h6V4z"/>', cube: '<path d="M12 3 3 7.5v9L12 21l9-4.5v-9z"/><path d="M3 7.5 12 12l9-4.5M12 12v9"/>',
   brief: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>', sales: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
   mkt: '<path d="M3 11v3l12 5V6L3 11z"/><path d="M15 9a3 3 0 0 1 0 6M6 14l1 5h3l-1-4"/>', prod: '<path d="M12 2l3 6 6 1-4.5 4.5L18 20l-6-3-6 3 1.5-6.5L3 9l6-1z"/>',
@@ -286,16 +287,16 @@ SC.views.checklist = function (el, key) {
 };
 function list(L, ranks) {
   if (!L.length) return '<div class="empty"><h3>No items match</h3><p>Clear a filter or add a new item.</p></div>';
-  return `<div class="tbl-wrap"><table class="stack"><thead><tr><th class="num">Rank</th><th>Item</th><th>Owner</th><th>Status</th><th>Priority</th><th>Target</th><th>Health</th><th class="num">Score</th><th>Reminder</th></tr></thead><tbody>${L.map((i) => {
-    const link = SC.outlookLink(store.cfg().calPrefix + ': ' + i.item, i.targetDate, SC.itemBody(i), store.cal());
-    return `<tr class="click" data-item="${esc(i.id)}"><td class="num">${ranks[i.id] || '—'}</td><td><div class="t1">${esc(i.id)} · ${esc(i.item)}</div><div class="t2">${esc(i.workstream || '')}${i.nextAction ? ' · Next: ' + esc(i.nextAction) : ''}</div></td><td>${esc(i.owner || '—')}</td>
+  return `<div class="tbl-wrap"><table class="stack"><thead><tr><th class="num">Rank</th><th>Item</th><th>Owner</th><th>Status</th><th>Priority</th><th>Target</th><th>Health</th><th class="num">Score</th><th>Assign · remind</th></tr></thead><tbody>${L.map((i) => {
+    const col = SC.colOf(i.cat);
+    return `<tr class="click" data-item="${esc(i.id)}"><td class="num">${ranks[i.id] || '—'}</td><td><div class="t1">${esc(i.id)} · ${esc(i.item)}</div><div class="t2">${esc(i.workstream || '')}${i.nextAction ? ' · Next: ' + esc(i.nextAction) : ''}</div></td><td>${esc(i.owner || '—')}${SC.assignChip && SC.assignChip(i) ? '<div>' + SC.assignChip(i) + '</div>' : ''}</td>
     <td><select class="inline" data-qs="${esc(i.id)}" aria-label="Status of ${esc(i.id)}">${opts(SC.STATUSES, i.status)}</select></td><td>${badge(i.priority)}</td><td class="nowrap">${i.targetDate ? esc(SC.fmtShort(i.targetDate)) : '<span class="muted">—</span>'}</td><td>${badge(SC.health(i))}</td><td class="num">${SC.score(i) ?? '—'}</td>
-    <td>${link ? `<a class="btn sm ghost" href="${esc(link)}" target="_blank" rel="noopener">Outlook</a>` : '<span class="muted small">Add date</span>'}</td></tr>`;
+    <td class="nowrap">${SC.rowTaskBtns ? SC.rowTaskBtns(col, i) : ''}</td></tr>`;
   }).join('')}</tbody></table></div>`;
 }
 function board(L) {
   const cols = ['Not Started', 'In Progress', 'At Risk', 'Blocked', 'Complete'];
-  return `<div class="board">${cols.map((c) => { const C = L.filter((i) => i.status === c); return `<div class="col" data-status="${c}"><h3><span class="badge ${SC.BADGE[c]}">${c}</span><span class="muted">${C.length}</span></h3>${C.map((i) => `<div class="kcard" draggable="true" data-item="${esc(i.id)}"><b>${esc(i.id)}</b> ${esc(i.item)}<div class="meta">${badge(i.priority)}${badge(SC.health(i))}${i.owner ? `<span class="badge plain">${esc(i.owner)}</span>` : ''}</div></div>`).join('') || '<p class="muted small" style="padding:8px">Drop items here</p>'}</div>`; }).join('')}</div><p class="muted small" style="margin-top:8px">Drag a card to another column to change its status.</p>`;
+  return `<div class="board">${cols.map((c) => { const C = L.filter((i) => i.status === c); return `<div class="col" data-status="${c}"><h3><span class="badge ${SC.BADGE[c]}">${c}</span><span class="muted">${C.length}</span></h3>${C.map((i) => `<div class="kcard" draggable="true" data-item="${esc(i.id)}"><b>${esc(i.id)}</b> ${esc(i.item)}<div class="meta">${badge(i.priority)}${badge(SC.health(i))}${i.owner ? `<span class="badge plain">${esc(i.owner)}</span>` : ''}${SC.assignChip ? SC.assignChip(i) : ''}</div></div>`).join('') || '<p class="muted small" style="padding:8px">Drop items here</p>'}</div>`; }).join('')}</div><p class="muted small" style="margin-top:8px">Drag a card to another column to change its status.</p>`;
 }
 
 /* ---------- item editor ---------- */
@@ -307,19 +308,18 @@ SC.editItem = function (id, cat) {
   const defs = SC.FIELDS.item; let draft = cur;
   const calc = (k) => { const all = store.data[col].filter((i) => i.cat === draft.cat && i.id !== draft.id).concat([draft]); return esc({ _health: SC.health(draft), _score: SC.score(draft) ?? '— (complete or N/A)', _rank: SC.rankMap(all)[draft.id] || '—', _outreach: SC.outreach(draft, store.cfg().signer) || 'Add an AI next step to generate outreach.' }[k]); };
   SC.openDrawer({ title: isNew ? 'New ' + (SC.ROLE_NAME && SC.ROLE_NAME[cat] ? cat + ' responsibility' : cat + ' item') : cur.id + ' · ' + cur.item, sub: esc(cur.cat) + (cur.updatedAt ? ' · last saved ' + esc(new Date(cur.updatedAt).toLocaleString()) : ''),
-    body: `<form id="itemForm" class="form-grid1">${SC.form(defs, cur, calc)}</form>`,
-    foot: `<button class="btn primary" id="saveIt">Save</button>${!isNew && cur.status !== 'Complete' ? '<button class="btn" id="doneIt">Mark complete</button>' : ''}<button class="btn" id="cpIt">${SC.icon('copy')}Copy outreach</button><a class="btn" id="olIt" target="_blank" rel="noopener">${SC.icon('out')}Outlook</a><button class="btn" id="icsIt">.ics</button><button class="btn accent" id="askIt">Ask Copilot</button><span class="spacer"></span>${isNew ? '' : '<button class="btn danger" id="delIt">Delete</button>'}`,
+    body: `${SC.assignNote ? SC.assignNote(cur) : ''}<form id="itemForm" class="form-grid1">${SC.form(defs, cur, calc)}</form>`,
+    foot: `<button class="btn primary" id="saveIt">Save</button>${!isNew && cur.status !== 'Complete' ? '<button class="btn" id="doneIt">Mark complete</button>' : ''}<button class="btn" id="cpIt">${SC.icon('copy')}Copy outreach</button>${isNew ? '' : (SC.taskFoot ? SC.taskFoot(col, cur) : '')}<button class="btn accent" id="askIt">Ask Copilot</button><span class="spacer"></span>${isNew ? '' : '<button class="btn danger" id="delIt">Delete</button>'}`,
     onMount(d) {
       const form = $('#itemForm', d);
-      const refresh = () => { draft = SC.readForm(form, defs, cur); $$('[data-calc]', d).forEach((c) => { c.innerHTML = calc(c.dataset.calc); }); const ol = SC.outlookLink(store.cfg().calPrefix + ': ' + draft.item, draft.targetDate, SC.itemBody(draft), store.cal()); const a = $('#olIt', d); if (ol) { a.href = ol; a.removeAttribute('aria-disabled'); a.style.opacity = ''; } else { a.removeAttribute('href'); a.style.opacity = .5; a.setAttribute('aria-disabled', 'true'); } };
+      const refresh = () => { draft = SC.readForm(form, defs, cur); $$('[data-calc]', d).forEach((c) => { c.innerHTML = calc(c.dataset.calc); }); };
       form.addEventListener('input', refresh); form.addEventListener('change', refresh); refresh();
       form.addEventListener('submit', (e) => e.preventDefault());
       const save = (patch) => { const rec = Object.assign(SC.readForm(form, defs, cur), patch || {}); if (!rec.item) { SC.toast('Give the item a name first.'); return; } if (!patch || !patch.lastUpdated) rec.lastUpdated = rec.lastUpdated && rec.lastUpdated !== cur.lastUpdated ? rec.lastUpdated : SC.todayStr(); SC.saveUndo(col, rec, (isNew ? 'Added ' : 'Saved ') + rec.id + '.'); SC.closeDrawer(); };
       $('#saveIt', d).onclick = () => save();
       const dn = $('#doneIt', d); if (dn) dn.onclick = () => save({ status: 'Complete', lastUpdated: SC.todayStr() });
       $('#cpIt', d).onclick = () => { const t = SC.outreach(draft, store.cfg().signer); t ? SC.copy(t, 'Outreach') : SC.toast('Add an AI next step first.'); };
-      $('#olIt', d).onclick = (e) => { if (!draft.targetDate) { e.preventDefault(); SC.toast('Add a target date to create a reminder.'); } };
-      $('#icsIt', d).onclick = () => { if (!draft.targetDate) { SC.toast('Add a target date first.'); return; } SC.download(draft.id + '.ics', 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Sidecar AI//CGO//EN\r\n' + SC.icsEvent(draft.id, store.cfg().calPrefix + ': ' + draft.item, draft.targetDate, SC.itemBody(draft), store.cal()) + '\r\nEND:VCALENDAR', 'text/calendar'); };
+      if (!isNew && SC.taskMount) SC.taskMount(d, col, cur.id, () => draft);
       $('#askIt', d).onclick = () => SC.openCopilot('Help me move ' + draft.id + ' (“' + draft.item + '”) forward. Suggest a sharper KPI, a concrete next action, a realistic target date and an owner, then propose the update for approval.');
       const del = $('#delIt', d); if (del) del.onclick = () => SC.confirm('Delete ' + cur.id + '?', 'This removes the item from the ' + cur.cat + ' list. You can undo right after.', 'Delete', () => { SC.removeUndo(col, cur.id, 'Deleted ' + cur.id + '.'); SC.closeDrawer(); });
     } });

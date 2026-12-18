@@ -5,6 +5,7 @@ const { esc, $, $$, store } = SC;
 const ROUTES = [
   { id: 'start', label: 'Get started', group: 'Command', icon: 'rocket', sub: 'Step-by-step setup: what, where and how for every step' },
   { id: 'dashboard', label: 'Dashboard', group: 'Command', icon: 'dash', sub: 'Execution, investment and alignment at a glance' },
+  { id: 'mytasks', label: 'My tasks', group: 'Command', icon: 'task', sub: 'Tasks assigned to you and by you, plus your calendar reminders' },
   { id: 'reports', label: '3D reports', group: 'Command', icon: 'cube', sub: 'Spin the growth skyline, priority orbit and KPI landscape' },
   { id: 'brief', label: 'Monday brief', group: 'Command', icon: 'brief', sub: 'The weekly executive brief, ready to send' },
   { id: 'sales', label: 'Sales', group: 'Execution', icon: 'sales', sub: 'Sales growth checklist' },
@@ -55,6 +56,7 @@ function counts() {
   c.compliance = d.compliance.filter((x) => ['Expired', 'Renew now'].includes(SC.compCalc(x).status)).length;
   c.opportunities = d.opps.filter((o) => { const x = SC.oppCalc(o); return x.open && x.next && SC.daysUntil(x.next[1]) <= 14; }).length;
   c.exec = SC.execAlerts().filter((a) => a.hot).length;
+  if (SC.myTaskCount) c.mytasks = SC.myTaskCount();
   return c;
 }
 function nav() {

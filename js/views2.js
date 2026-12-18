@@ -25,8 +25,8 @@ function editor(o) {
   const isNew = !o.id; const cur = isNew ? o.blank() : Object.assign({}, store.get(o.col, o.id));
   let draft = cur;
   SC.openDrawer({ title: isNew ? o.newTitle : cur.id + (o.titleOf ? ' · ' + o.titleOf(cur) : ''), sub: o.sub + (cur.updatedAt ? ' · last saved ' + esc(new Date(cur.updatedAt).toLocaleString()) : ''),
-    body: `${o.intro ? `<p class="muted small" style="margin:12px 0 0">${o.intro}</p>` : ''}<form id="edForm">${SC.form(o.defs, cur, (k) => esc(o.calc ? o.calc(draft, k) : ''))}</form>`,
-    foot: `<button class="btn primary" data-save>Save</button>${o.extraFoot ? o.extraFoot(cur, isNew) : ''}<span class="spacer"></span>${isNew ? '' : '<button class="btn danger" data-del>Delete</button>'}`,
+    body: `${SC.assignNote && !isNew ? SC.assignNote(cur) : ''}${o.intro ? `<p class="muted small" style="margin:12px 0 0">${o.intro}</p>` : ''}<form id="edForm">${SC.form(o.defs, cur, (k) => esc(o.calc ? o.calc(draft, k) : ''))}</form>`,
+    foot: `<button class="btn primary" data-save>Save</button>${o.extraFoot ? o.extraFoot(cur, isNew) : ''}${!isNew && SC.taskFoot ? SC.taskFoot(o.col, cur) : ''}<span class="spacer"></span>${isNew ? '' : '<button class="btn danger" data-del>Delete</button>'}`,
     onMount(d) {
       const form = $('#edForm', d);
       const refresh = (e) => { draft = SC.readForm(form, o.defs, cur); if (o.onInput) o.onInput(draft, form, e); $$('[data-calc]', d).forEach((c) => { c.innerHTML = esc(o.calc ? o.calc(draft, c.dataset.calc) : ''); }); o.refreshFoot && o.refreshFoot(draft, d); };
@@ -34,6 +34,7 @@ function editor(o) {
       $('[data-save]', d).onclick = () => { const r = SC.readForm(form, o.defs, cur); if (o.validate && !o.validate(r)) return; SC.saveUndo(o.col, r, (isNew ? 'Added ' : 'Saved ') + r.id + '.'); SC.closeDrawer(); };
       const del = $('[data-del]', d); if (del) del.onclick = () => SC.confirm('Delete ' + cur.id + '?', 'You can undo right after.', 'Delete', () => { SC.removeUndo(o.col, cur.id, 'Deleted ' + cur.id + '.'); SC.closeDrawer(); });
       o.mountFoot && o.mountFoot(d, () => SC.readForm(form, o.defs, cur), cur);
+      if (!isNew && SC.taskMount) SC.taskMount(d, o.col, cur.id, () => draft);
     } });
 }
 

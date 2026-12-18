@@ -7,7 +7,7 @@ const V = SC.views;
 
 const LEVELS = [['edit', 'Edit'], ['view', 'View only'], ['none', 'No access']];
 const LEVEL_NAME = { edit: 'Edit', view: 'View only', none: 'No access' };
-const ALWAYS = ['start', 'guide', 'tours'];          // help pages everyone can open
+const ALWAYS = ['start', 'guide', 'tours', 'mytasks'];          // help pages everyone can open
 const ADMIN_ONLY = ['team', 'audit'];       // only Administrators
 const CROSS = ['ai', 'recommendations', 'opportunities', 'finance', 'integrations', 'data', 'api', 'company', 'benchmarks', 'brief', 'calendar', 'exec', 'dashboard'];
 const COL_SEC = { evidence: 'evidence', recs: 'recommendations', decisions: 'decisions', kpis: 'kpis', bench: 'benchmarks', okrs: 'okrs', risks: 'risks', cadence: 'cadence', budgets: 'finance', opps: 'opportunities', contracts: 'contracts', compliance: 'compliance', integrations: 'integrations', nextactions: 'brief', align: 'dashboard', team: 'team' };
@@ -72,6 +72,8 @@ AC.mayWrite = function (col, rec) {
   if (AC.isAdmin()) return true;
   if (col === 'team') return false;
   if (col === 'config' && rec && rec.id === 'ai') return false;
+  const was = rec && rec.id ? store.get(col, rec.id) : null;   // the person a task is assigned to may update that task
+  if (was && SC.tasks && SC.tasks.isMine(was)) return true;
   const cur = SC.routeId, sec = AC.secOf(col, rec);
   if (!sec) return AC.canEdit(cur);
   return AC.canEdit(sec) || (AC.canEdit(cur) && CROSS.includes(cur));

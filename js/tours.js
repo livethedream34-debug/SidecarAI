@@ -109,7 +109,7 @@ function scene(s) {
     case 'tiles': return `${head}<div class="t-tiles">${s.tiles.map(([l, v, sub, hot], i) => `<div class="t-tile t-in ${hot ? 'hot' : ''}" ${d(0.4 + i * 0.7)}><span>${esc(l)}</span><b>${esc(v)}</b><small>${esc(sub)}</small></div>`).join('')}</div>`;
     case 'bars': return `${head}<div class="t-bars">${s.bars.map(([l, p, c], i) => `<div class="t-bar"><span class="t-in" ${d(0.3 + i * 0.6)}>${esc(l)}</span><i><em class="t-grow" style="--d:${0.6 + i * 0.6}s;--w:${Math.min(100, p)}%;background:${c}"></em></i><b class="t-in" ${d(1.6 + i * 0.6)}>${p}%</b></div>`).join('')}</div>`;
     case 'form': return `${head}<div class="t-form">${s.fields.map(([l, v, h], i) => `<div class="t-field"><label class="t-in" ${d(0.3 + i * 1.6)}>${esc(l)}</label><div class="t-input t-in" ${d(0.4 + i * 1.6)}><span class="t-type" style="--d:${0.8 + i * 1.6}s;--n:${v.length}">${esc(v)}</span></div><p class="t-in" ${d(1.4 + i * 1.6)}>${esc(h)}</p></div>`).join('')}</div>`;
-    case 'table': return `${head}<div class="t-table"><div class="t-tr t-th t-in" ${d(0.2)} style="--c:${s.cols.length}">${s.cols.map((c) => `<span>${esc(c)}</span>`).join('')}</div>${s.rows.map((r, i) => `<div class="t-tr t-in ${s.change && s.change.row === i ? 't-hl' : ''}" style="--d:${0.5 + i * 0.5}s;--c:${s.cols.length}${s.change && s.change.row === i ? ';--hd:' + (s.change.at - 0.4) + 's' : ''}">${r.map((c) => `<span>${c && c.chip ? (s.change && s.change.row === i && c.chip === s.change.from ? `<span class="t-swap"><span class="t-old" style="--d:${s.change.at}s">${chip(c.chip, ST[c.chip])}</span><span class="t-new" style="--d:${s.change.at}s">${chip(s.change.to, ST[s.change.to])}</span></span>` : chip(c.chip, ST[c.chip])) : esc(c)}</span>`).join('')}</div>`).join('')}${s.change ? `<div class="t-cursor" style="--d:${s.change.at - 1.2}s;--row:${s.change.row}"></div>` : ''}</div>`;
+    case 'table': return `${head}<div class="t-table"><div class="t-tr t-th t-in" style="--d:0.2s;--c:${s.cols.length}">${s.cols.map((c) => `<span>${esc(c)}</span>`).join('')}</div>${s.rows.map((r, i) => `<div class="t-tr t-in ${s.change && s.change.row === i ? 't-hl' : ''}" style="--d:${0.5 + i * 0.5}s;--c:${s.cols.length}${s.change && s.change.row === i ? ';--hd:' + (s.change.at - 0.4) + 's' : ''}">${r.map((c) => `<span>${c && c.chip ? (s.change && s.change.row === i && c.chip === s.change.from ? `<span class="t-swap"><span class="t-old" style="--d:${s.change.at}s">${chip(c.chip, ST[c.chip])}</span><span class="t-new" style="--d:${s.change.at}s">${chip(s.change.to, ST[s.change.to])}</span></span>` : chip(c.chip, ST[c.chip])) : esc(c)}</span>`).join('')}</div>`).join('')}${s.change ? `<div class="t-cursor" style="--d:${s.change.at - 1.2}s;--row:${s.change.row}"></div>` : ''}</div>`;
     case 'cards': return `${head}<div class="t-board">${s.cols.map((c, ci) => `<div class="t-col t-in" ${d(0.2 + ci * 0.3)}><b>${esc(c)}</b>${s.cards.filter((k) => k[0] === ci).map((k, i) => `<div class="t-card t-in ${k[2] !== undefined ? 't-move' : ''}" style="--d:${0.6 + i * 0.5}s;--to:${k[2] !== undefined ? (k[2] - ci) : 0}">${esc(k[1])}</div>`).join('')}</div>`).join('')}</div>`;
     case 'heat': { let cells = ''; for (let l = 5; l >= 1; l--) for (let im = 1; im <= 5; im++) { const sc = l * im; cells += `<span class="t-hc ${sc >= 15 ? 'sev' : sc >= 8 ? 'hi' : sc >= 4 ? 'mod' : 'lo'} t-in" style="--d:${0.1 + (5 - l + im) * 0.08}s">${s.dots.filter(([a, b]) => a === l && b === im).map(([, , n], i) => `<em class="t-pop" style="--d:${1.4 + i * 0.5}s">${esc(n)}</em>`).join('')}</span>`; } return `<div class="t-heatwrap"><span class="t-axis t-in" ${d(0.3)}>Likelihood ↑ · Impact →</span><div class="t-heat">${cells}</div></div>`; }
     case 'ring': return `<div class="t-title"><div class="t-ring" style="--p:${s.pct}"><b class="t-in" ${d(1.4)}>${s.pct}%</b></div><p class="t-in" ${d(1.8)}>${esc(s.label)}</p></div>`;
@@ -205,17 +205,77 @@ if (!SC || !SC.views) return;
 SC.tourFor = (r) => ROUTE_TOUR[r] || null;
 SC.playTour = (id) => play(id);
 const btn = document.getElementById('tourBtn');
+const HIDE_KEY = 'sidecar-cgo-tourbar';
+const mineHidden = () => { try { return JSON.parse(localStorage.getItem(HIDE_KEY) || '{}'); } catch (e) { return {}; } };
+const setMine = (o) => { try { localStorage.setItem(HIDE_KEY, JSON.stringify(o)); } catch (e) { /* storage off */ } };
+const teamCfg = () => (SC.store.data.config || []).find((c) => c.id === 'tours') || { id: 'tours', hidden: {} };
+const isAdmin = () => !SC.access || !SC.access.isAdmin || SC.access.isAdmin();
+const hiddenFor = (r) => { const m = mineHidden(); return !!(m._all || m[r] || (teamCfg().hidden || {})[r]); };
+const label = (r) => ((SC.ROUTES || []).find((x) => x.id === r) || { label: r }).label;
+const videoOf = (t) => 'videos/sidecar-tour-' + t + '.mp4';
+const posterOf = (t) => 'videos/poster-' + t + '.webp';
+SC.tourHidden = hiddenFor;
+const bars = {};   // one banner per section, kept so a playing video survives live re-renders
+function banner(r, t) {
+  if (bars[r]) return bars[r];
+  const tour = T[t], secs = Math.round(total(tour));
+  const b = document.createElement('section'); b.className = 'tour-bar'; b.setAttribute('aria-label', 'Video tour');
+  b.innerHTML = `<button class="tb-thumb" data-tb="play" aria-label="Play the video tour"><img src="${posterOf(t)}" alt="" loading="lazy"><span class="tb-play">▶</span></button>
+  <div class="tb-text"><span class="tb-kicker">Video tour · ${secs} sec</span><b>${esc(tour.title)}</b><span class="small muted">${esc(tour.scenes[0].sub || tour.scenes[0].cap || '')}</span></div>
+  <div class="tb-acts"><button class="btn sm primary" data-tb="play">▶ Play video</button><button class="btn sm ghost" data-tb="anim" title="Step through the animated version scene by scene">Step-by-step</button>
+  <button class="btn sm ghost" data-tb="hide" title="Hide this tour on ${esc(label(r))} for you">Hide</button>${isAdmin() ? `<button class="btn sm ghost" data-tb="hideall" title="Remove this tour from ${esc(label(r))} for everyone">Remove for everyone</button>` : ''}</div>
+  <div class="tb-video" hidden></div>`;
+  b.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-tb]'); if (!a) return; const k = a.dataset.tb;
+    if (k === 'play') {
+      const v = b.querySelector('.tb-video'); b.classList.add('open'); v.hidden = false;
+      if (!v.firstChild) {
+        v.innerHTML = `<video controls playsinline preload="metadata" poster="${posterOf(t)}" src="${videoOf(t)}"></video><div class="tb-vfoot"><span class="small muted">Captions are on screen. Prefer to go at your own pace? Use Step-by-step.</span><span class="spacer"></span><button class="btn sm ghost" data-tb="collapse">Close video</button></div>`;
+        const vid = v.querySelector('video');
+        vid.addEventListener('ended', () => { try { const seen = JSON.parse(localStorage.getItem('sidecar-cgo-tours') || '{}'); seen[t] = 1; localStorage.setItem('sidecar-cgo-tours', JSON.stringify(seen)); } catch (er) { /* ignore */ } });
+        vid.addEventListener('error', () => { v.innerHTML = '<p class="muted small" style="padding:10px">The video file couldn’t load here, so the animated version is playing instead.</p>'; play(t); }, { once: true });
+      }
+      const vid = v.querySelector('video'); if (vid) { const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    } else if (k === 'collapse') { const vid = b.querySelector('video'); if (vid) vid.pause(); b.classList.remove('open'); b.querySelector('.tb-video').hidden = true; }
+    else if (k === 'anim') { const vid = b.querySelector('video'); if (vid) vid.pause(); play(t); }
+    else if (k === 'hide') { const m = mineHidden(); m[r] = 1; setMine(m); drop(r); SC.toast ? SC.toast('Tour hidden on ' + label(r) + '. Bring it back from Video tours, or watch it any time with the ▶ button at the top.', () => { const m2 = mineHidden(); delete m2[r]; setMine(m2); SC.render(); }) : null; }
+    else if (k === 'hideall') {
+      const go = () => { const c = Object.assign({}, teamCfg()); c.hidden = Object.assign({}, c.hidden || {}, { [r]: 1 }); SC.store.save('config', c); drop(r); SC.toast && SC.toast('Tour removed from ' + label(r) + ' for everyone. Restore it on Video tours.'); };
+      SC.confirm ? SC.confirm('Remove this tour for everyone?', 'Nobody will see the video tour on ' + label(r) + '. The tour stays in the Video tours library and Administrators can bring it back there.', 'Remove for everyone', go) : go();
+    }
+  });
+  bars[r] = b; return b;
+}
+function drop(r) { const b = bars[r]; if (!b) return; const v = b.querySelector('video'); if (v) v.pause(); b.remove(); delete bars[r]; }
 const prevAfter = SC.afterRender;
 SC.afterRender = function (id) {
   if (prevAfter) prevAfter.apply(this, arguments);
   const t = ROUTE_TOUR[id];
   if (btn) { btn.style.display = t ? '' : 'none'; if (t) { btn.title = 'Watch the ' + Math.round(total(T[t])) + '-second tour: ' + T[t].title; btn.onclick = () => play(t); } }
+  Object.keys(bars).forEach((r) => { if (r !== id) drop(r); });
+  const view = document.getElementById('view');
+  if (!t || !view || hiddenFor(id) || (SC.access && SC.access.can && !SC.access.can(id))) { drop(id); return; }
+  view.prepend(banner(id, t));
 };
-/* tour library inside the user guide */
+/* tour library inside the user guide, with the per-section show / hide controls */
 SC.views.tours = function (el) {
   let seen = {}; try { seen = JSON.parse(localStorage.getItem('sidecar-cgo-tours') || '{}'); } catch (e) { seen = {}; }
-  el.innerHTML = `<p class="lede">Short animated explainers for each key section. Each runs 30 to 60 seconds with captions. Pause, skip between scenes, or open the section when you’re ready.</p>
-  <div class="tour-lib">${Object.keys(T).map((k) => `<button class="card tour-card" data-play="${k}"><span class="tour-thumb">${icon(T[k].scenes[0].icon)}<span class="tour-playic">▶</span></span><b>${esc(T[k].title)}</b><span class="small muted">${Math.round(total(T[k]))} seconds · ${T[k].scenes.length} scenes${seen[k] ? ' · watched' : ''}</span></button>`).join('')}</div>`;
+  const mh = mineHidden(), th = teamCfg().hidden || {}, admin = isAdmin();
+  const secs = Object.keys(ROUTE_TOUR).filter((r) => (SC.ROUTES || []).some((x) => x.id === r) && (!SC.access || !SC.access.can || SC.access.can(r)));
+  const state = (r) => th[r] ? 'Removed for everyone' : (mh._all || mh[r]) ? 'Hidden for you' : 'Showing';
+  el.innerHTML = `<p class="lede">Short explainers for each key section, 30 to 60 seconds each with on-screen captions. Each one also sits at the top of its section as a video you can play, hide, or remove.</p>
+  <div class="tour-lib">${Object.keys(T).map((k) => `<div class="card tour-card"><button class="tour-thumb tour-poster" data-vid="${k}" aria-label="Play video: ${esc(T[k].title)}"><img src="${posterOf(k)}" alt="" loading="lazy"><span class="tour-playic">▶</span></button><b>${esc(T[k].title)}</b><span class="small muted">${Math.round(total(T[k]))} seconds · ${T[k].scenes.length} scenes${seen[k] ? ' · watched' : ''}</span><span class="row" style="gap:6px;margin-top:4px"><button class="btn sm" data-vid="${k}">▶ Video</button><button class="btn sm ghost" data-play="${k}">Step-by-step</button><a class="btn sm ghost" href="${videoOf(k)}" download="sidecar-tour-${k}.mp4">MP4</a></span></div>`).join('')}</div>
+  <div class="card" style="margin-top:18px"><div class="row"><h3 style="margin:0">Tours at the top of each section</h3><span class="spacer"></span><button class="btn sm ghost" id="tbAllMe">${mh._all ? 'Show all again (just me)' : 'Hide all (just me)'}</button></div>
+  <p class="muted small" style="margin:6px 0 10px">Hide a tour just for yourself, or — as an Administrator — remove it for everyone. The ▶ button at the top of each page always plays the tour.</p>
+  <div class="tbl-wrap"><table class="stack"><thead><tr><th>Section</th><th>Tour</th><th>Status</th><th></th></tr></thead><tbody>${secs.map((r) => { const st = state(r); return `<tr><td><a href="#${r}">${esc(label(r))}</a></td><td>${esc(T[ROUTE_TOUR[r]].title)}</td><td><span class="badge ${st === 'Showing' ? 'b-ok' : st === 'Hidden for you' ? 'b-warn' : ''}">${st}</span></td><td class="nowrap">${st === 'Showing' ? `<button class="btn sm ghost" data-me-hide="${r}">Hide for me</button>${admin ? `<button class="btn sm ghost" data-all-hide="${r}">Remove for everyone</button>` : ''}` : st === 'Hidden for you' ? (mh._all ? '<span class="small muted">All hidden for you</span>' : `<button class="btn sm" data-me-show="${r}">Show again</button>`) : (admin ? `<button class="btn sm" data-all-show="${r}">Restore for everyone</button>` : '<span class="small muted">An Administrator can restore it</span>')}</td></tr>`; }).join('')}</tbody></table></div></div>`;
   el.querySelectorAll('[data-play]').forEach((b) => b.onclick = () => play(b.dataset.play));
+  el.querySelectorAll('[data-vid]').forEach((b) => b.onclick = () => SC.modal(`<h2>${esc(T[b.dataset.vid].title)}</h2><video controls autoplay playsinline poster="${posterOf(b.dataset.vid)}" src="${videoOf(b.dataset.vid)}" style="width:100%;border-radius:10px;margin-top:8px;background:#000"></video><div class="row" style="margin-top:10px"><span class="spacer"></span><button class="btn" data-close>Close</button></div>`, (m) => { const v = m.querySelector('video'); v.addEventListener('error', () => { SC.closeModal(); play(b.dataset.vid); }, { once: true }); }));
+  const re = () => SC.render();
+  el.querySelectorAll('[data-me-hide]').forEach((b) => b.onclick = () => { const m = mineHidden(); m[b.dataset.meHide] = 1; setMine(m); re(); });
+  el.querySelectorAll('[data-me-show]').forEach((b) => b.onclick = () => { const m = mineHidden(); delete m[b.dataset.meShow]; setMine(m); re(); });
+  const team = (r, on) => { const c = Object.assign({}, teamCfg()); c.hidden = Object.assign({}, c.hidden || {}); if (on) c.hidden[r] = 1; else delete c.hidden[r]; SC.store.save('config', c); };
+  el.querySelectorAll('[data-all-hide]').forEach((b) => b.onclick = () => team(b.dataset.allHide, true));
+  el.querySelectorAll('[data-all-show]').forEach((b) => b.onclick = () => team(b.dataset.allShow, false));
+  el.querySelector('#tbAllMe').onclick = () => { const m = mineHidden(); if (m._all) { setMine({}); } else { m._all = 1; setMine(m); } re(); };
 };
 })();
