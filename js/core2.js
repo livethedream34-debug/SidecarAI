@@ -281,7 +281,7 @@ const FIELDS2 = {
   ]
 };
 Object.assign(SC.FIELDS, FIELDS2);
-SC.FIELDS.item[1] = F('id', 'ID', 'ro', 'Permanent reference used by evidence, AI recommendations and decisions. <b>S-</b> Sales, <b>M-</b> Marketing, <b>P-</b> Product Direction, <b>CFO-/COO-/CGO-/CMO-/CTO-</b> executive responsibilities, <b>F-</b> launch foundation.');
+SC.FIELDS.item[1] = F('id', 'ID', 'ro', 'Permanent reference used by evidence, AI recommendations and decisions. <b>S-</b> Sales, <b>M-</b> Marketing, <b>P-</b> Product Direction, <b>CFO-/COO-/CGO-/CMO-/CTO-/CHRO-</b> executive responsibilities, <b>F-</b> launch foundation.');
 
 /* ---------- starter templates ---------- */
 const R = (workstream, item, dod, priority, kpi, aiNext, channel) => ({ workstream, item, dod, priority, kpi, aiNext, channel: channel || 'Document/Task' });
@@ -330,12 +330,15 @@ const ROLE_SEED = {
     R('Resilience', 'Backup, disaster recovery and incident response', 'Tested backup restore and written incident response plan.', 'Medium', 'DR test passed in last 12 months', 'Schedule a restore test and a tabletop exercise.')
   ],
   CHRO: [
-    R('Workforce planning', 'Build the 12-month headcount plan', 'Every role by department with start date, fully loaded cost and approval status in People & headcount.', 'Critical', 'Plan approved; spend within ±5%', 'Collect hiring requests from each executive and tie each role to a revenue or delivery need.'),
-    R('Recruiting', 'Stand up a repeatable hiring process', 'Scorecards, structured interviews and offer approvals for every open role.', 'High', 'Time to fill ≤ 45 days', 'Write a scorecard for the next three open roles first.'),
+    R('Workforce planning', 'Build the 12-month headcount plan', 'Every role by department with start date, fully loaded cost and approval status in People & headcount, matched to the budget.', 'Critical', 'Plan approved; payroll within ±5% of budget', 'Collect hiring requests from each executive and tie each role to a revenue or delivery need.', 'Working Session'),
+    R('Recruiting', 'Stand up a repeatable hiring process', 'Scorecard, structured interview loop and offer approval for every open role; candidates tracked by stage.', 'High', 'Time to fill ≤ 45 days', 'Write scorecards for the next three open roles first.'),
     R('Onboarding', 'Give every new hire a 30-60-90 plan', 'Written 30-60-90 plan, a buddy and day-one system access for every hire.', 'High', 'New hires on plan at day 90', 'Template the plan and attach it to each accepted offer.'),
+    R('Compensation & benefits', 'Set salary bands and the benefits program', 'Pay bands by level and role family, benchmarked to market; benefits plan with renewal date and cost per employee.', 'High', '100% of roles banded; benefits cost within budget', 'Benchmark the top 10 roles against salary survey data and set bands.'),
     R('Performance', 'Run goals and a review cycle', 'Individual goals linked to company OKRs; reviews twice a year with calibration.', 'Medium', '100% of staff with current goals', 'Link each person’s goals to an OKR on Strategy & cascade.'),
-    R('Retention', 'Measure engagement and protect key people', 'Quarterly pulse survey and stay interviews for key roles, with actions tracked.', 'Medium', 'Regretted attrition < 10%', 'Run a five-question pulse survey this quarter.'),
-    R('Compliance', 'Keep HR compliance and policies current', 'Handbook, I-9/E-Verify, required postings, trainings and benefits compliance current in every state you employ in.', 'High', 'Zero open HR compliance gaps', 'Audit the handbook and required trainings state by state.')
+    R('Retention & culture', 'Measure engagement and protect key people', 'Quarterly pulse survey and stay interviews for key roles, with actions tracked to closure.', 'Medium', 'Regretted attrition < 10%', 'Run a five-question pulse survey this quarter.'),
+    R('Leadership & succession', 'Succession plan for critical roles', 'Named successor or backfill plan for every executive and single-point-of-failure role.', 'Medium', 'Every critical role has a successor', 'List critical roles with the COO and rate bench strength for each.'),
+    R('Compliance', 'Keep HR compliance and policies current', 'Handbook, I-9/E-Verify, required postings, trainings, contractor classification and benefits compliance current in every state you employ in.', 'High', 'Zero open HR compliance gaps', 'Audit the handbook and required trainings state by state.'),
+    R('Government workforce', 'Federal workforce compliance (if on government contracts)', 'Service Contract Act / Davis-Bacon wage determinations applied, security clearances tracked, key personnel and labor categories matched to each contract.', 'Medium', 'Zero wage-determination findings', 'List each contract’s wage determination and key personnel, and check pay against them.')
   ],
   Foundation: [
     R('Entity', 'Form the legal entity and get an EIN', 'Entity formed, operating agreement or bylaws signed, IRS EIN issued.', 'Critical', 'Done', 'Use a registered agent in your state of formation.'),
@@ -355,29 +358,48 @@ function opsStarter(have, cfg) {
   const need = (c) => !have || !(have[c] && have[c].length);
   const missingCats = ROLE_CATS.filter((cat) => !have || !(have.roleitems || []).some((i) => i.cat === cat));
   if (missingCats.length) d.roleitems = missingCats.flatMap((cat) => ROLE_SEED[cat].map((r, i) => Object.assign({ id: SC.CAT_PREFIX[cat] + '-' + pad(i + 1), cat, status: 'Not Started', owner: '', targetDate: '', actual: '', lastUpdated: '', nextAction: '', notes: '', order: i, updatedAt: now }, r)));
-  if (need('okrs')) d.okrs = [
+  const okrs = [
     ['CFO', 'Extend runway and tighten forecasting', [['Months of runway', 12, 18, 12, 'months'], ['13-week forecast accuracy', 80, 95, 80, '%']]],
     ['COO', 'Run a predictable operating rhythm', [['Leadership meetings held with notes', 0, 13, 0, 'meetings'], ['Core SOPs published', 0, 10, 0, 'SOPs']]],
     ['CGO', 'Build a pipeline that covers the plan', [['Pipeline coverage', 1, 3, 1, 'x'], ['Gated federal bids', 0, 4, 0, 'bids']]],
     ['CMO', 'Make marketing a pipeline engine', [['Marketing-sourced pipeline', 0, 30, 0, '%'], ['Published case studies', 0, 3, 0, '']]],
-    ['CTO', 'Be audit-ready on security', [['NIST 800-171 controls implemented', 0, 110, 0, 'controls'], ['Change-failure rate', 25, 15, 25, '%']]]
+    ['CTO', 'Be audit-ready on security', [['NIST 800-171 controls implemented', 0, 110, 0, 'controls'], ['Change-failure rate', 25, 15, 25, '%']]],
+    ['CHRO', 'Hire on plan and keep our best people', [['Planned hires started on time', 0, 100, 0, '%'], ['Regretted attrition (annualized)', 15, 10, 15, '%']]]
   ].map(([role, objective, krs], i) => ({ id: 'O-' + pad(i + 1), quarter: q, role, objective, owner: '', status: 'Auto', krs: krs.map(([name, start, target, current, unit]) => ({ name, start, target, current, unit })), notes: '', order: i }));
-  if (need('risks')) d.risks = [
+  const risks = [
     ['Cash runway falls below the floor', 'Financial', 'CFO', 3, 5, 'Runway < 9 months', 'Monthly scenario model; line of credit in place; hiring gated to bookings.'],
     ['Revenue concentrated in one customer or prime', 'Market', 'CGO', 3, 4, 'Top customer > 30% of revenue', 'Diversify pipeline; add a second vehicle; expand two more accounts.'],
     ['Key-person dependency in delivery', 'People', 'COO', 3, 3, 'Single owner on a critical program', 'Cross-train; document SOPs; succession plan for key roles.'],
     ['Cyber incident or failed CMMC / SOC 2 assessment', 'Technology / Cyber', 'CTO', 2, 5, 'SPRS score not current; open critical findings', 'Close 800-171 gaps; MFA everywhere; incident response tabletop.'],
     ['SAM.gov registration lapses', 'Compliance / Legal', 'CFO', 2, 4, 'Expiry within 60 days', 'Renewal reminder in Compliance; owner named.'],
-    ['Recompete loss on largest contract', 'Government contract', 'CGO', 2, 4, 'Recompete within 12 months', 'Start capture 18 months out; collect CPARS and customer feedback.']
+    ['Recompete loss on largest contract', 'Government contract', 'CGO', 2, 4, 'Recompete within 12 months', 'Start capture 18 months out; collect CPARS and customer feedback.'],
+    ['Critical roles not filled on time', 'People', 'CHRO', 3, 4, 'A critical role open more than 60 days', 'Scorecards ready before roles open; referral program; recruiter capacity matched to the hiring plan.'],
+    ['HR compliance violation (I-9, wage and hour, contractor misclassification)', 'Compliance / Legal', 'CHRO', 2, 4, 'Audit finding, agency notice or employee complaint', 'Annual HR compliance audit; I-9 check at every hire; classify every contractor; wage determinations on federal contracts.']
   ].map(([title, category, role, likelihood, impact, trigger, mitigation], i) => ({ id: 'R-' + pad(i + 1, 3), title, category, role, owner: '', likelihood: String(likelihood), impact: String(impact), status: 'Open', trigger, mitigation, reviewDate: SC.addDays(SC.todayStr(), 14 + i * 7), order: i }));
-  if (need('cadence')) d.cadence = [
+  const cadence = [
     ['Weekly leadership meeting', 'COO', 'Weekly', 'Executive team', 'Decision list and actions'], ['Weekly pipeline & capture review', 'CGO', 'Weekly', 'Sales, capture, marketing', 'Coverage and gap actions'],
     ['13-week cash forecast update', 'CFO', 'Weekly', 'CEO, CFO', 'Updated forecast'], ['Monthly close & flash report', 'CFO', 'Monthly', 'Leadership team', 'Flash P&L, cash, KPIs'],
     ['Monthly business review', 'COO', 'Monthly', 'Leadership team', 'KPI review and decisions'], ['Marketing performance review', 'CMO', 'Monthly', 'CGO, sales leads', 'Channel ROI and funnel'],
     ['Engineering & security review', 'CTO', 'Monthly', 'CTO, COO', 'Velocity, incidents, compliance gaps'], ['Quarterly OKR planning', 'Company', 'Quarterly', 'Leadership team', 'Next-quarter OKRs'],
-    ['Board meeting', 'Company', 'Quarterly', 'Board', 'Board deck'], ['Annual budget & strategy offsite', 'Company', 'Annually', 'Leadership team', 'Approved plan and budget']
+    ['Board meeting', 'Company', 'Quarterly', 'Board', 'Board deck'], ['Annual budget & strategy offsite', 'Company', 'Annually', 'Leadership team', 'Approved plan and budget'],
+    ['Monthly people & hiring review', 'CHRO', 'Monthly', 'Leadership team', 'Hiring vs plan, open roles, attrition'], ['Quarterly talent & engagement review', 'CHRO', 'Quarterly', 'CEO, executives', 'Pulse results, succession, retention actions']
   ].map(([name, role, frequency, audience, output], i) => ({ id: 'C-' + pad(i + 1), name, role, frequency, audience, output, lastDate: '', nextDate: SC.addDays(SC.todayStr(), Math.min(FREQ_DAYS[frequency], 7 + i)), order: i }));
-  if (need('budgets')) { const c = cfg || SC.store.cfg(); d.budgets = [['Sales', 'CGO', c.salesBudget], ['Marketing', 'CMO', c.mktBudget], ['Product / R&D', 'CTO', c.prodBudget], ['Operations', 'COO', ''], ['Technology / IT', 'CTO', ''], ['G&A / Finance', 'CFO', ''], ['People / HR', 'COO', '']].map(([dept, role, planned], i) => ({ id: 'B-' + pad(i + 1), dept, role, year: 'FY' + y, planned: planned || '', actual: '', forecast: '', headcount: '', notes: '', order: i })); }
+  /* new workspace: load everything. Existing workspace: add rows only for an executive role that has none yet (e.g. CHRO). */
+  const fill = (col, rows, prefix) => {
+    if (need(col)) { d[col] = rows; return; }
+    const ex = have[col], roles = new Set(ex.map((x) => x.role));
+    const add = rows.filter((r) => ROLES.includes(r.role) && !roles.has(r.role)); if (!add.length) return;
+    let n = ex.reduce((m, x) => Math.max(m, parseInt(String(x.id).replace(/\D/g, ''), 10) || 0), 0);
+    d[col] = add.map((r, i) => Object.assign({}, r, { id: prefix + pad(++n), order: ex.length + i }));
+  };
+  fill('okrs', okrs, 'O-'); fill('risks', risks, 'R-'); fill('cadence', cadence, 'C-');
+  const c = cfg || SC.store.cfg();
+  const budgets = [['Sales', 'CGO', c.salesBudget], ['Marketing', 'CMO', c.mktBudget], ['Product / R&D', 'CTO', c.prodBudget], ['Operations', 'COO', ''], ['Technology / IT', 'CTO', ''], ['G&A / Finance', 'CFO', ''], ['People / HR', 'CHRO', '']].map(([dept, role, planned], i) => ({ id: 'B-' + pad(i + 1), dept, role, year: 'FY' + y, planned: planned || '', actual: '', forecast: '', headcount: '', notes: '', order: i }));
+  if (need('budgets')) d.budgets = budgets;
+  else if (!have.budgets.some((b) => b.role === 'CHRO')) {
+    const hr = have.budgets.find((b) => /people|hr\b|human/i.test(b.dept || ''));
+    if (hr) d.budgets = [Object.assign({}, hr, { role: 'CHRO' })]; else fill('budgets', budgets, 'B-');
+  }
   if (need('compliance')) d.compliance = [
     ['SAM.gov entity registration', 'Federal registration', 'GSA (SAM.gov)', 'Renews every 12 months. Required to receive any federal award.', 'https://sam.gov/'],
     ['Unique Entity ID (UEI)', 'Federal registration', 'GSA (SAM.gov)', 'Issued in SAM.gov; does not expire but must match your registration.', 'https://sam.gov/'],

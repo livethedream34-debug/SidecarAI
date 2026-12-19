@@ -1,4 +1,4 @@
-/* Executive operations: company setup, executive overview, CFO/COO/CGO/CMO/CTO responsibilities, OKRs, risk register, operating cadence, financial plan & budgets */
+/* Executive operations: company setup, executive overview, CFO/COO/CGO/CMO/CTO/CHRO responsibilities, OKRs, risk register, operating cadence, financial plan & budgets */
 (function (SC) {
 'use strict';
 const { esc, $, $$, badge, opts, store } = SC;
@@ -6,8 +6,8 @@ const V = SC.views;
 const pctTxt = (p) => Math.round((p || 0) * 100) + '%';
 
 /* starter loader shown when an existing workspace predates a collection */
-SC.starterCard = function (cols, what) {
-  return `<div class="card" style="max-width:760px;margin:10px auto 18px;text-align:center"><h2 style="margin-bottom:8px">Load the ${esc(what)} starter</h2><p class="muted" style="margin-bottom:14px">This workspace has nothing here yet. Load a ready-made starter you can edit, or add your own records.</p><button class="btn primary" data-starter="${esc(cols.join(','))}">Load ${esc(what)} starter</button></div>`;
+SC.starterCard = function (cols, what, text) {
+  return `<div class="card" style="max-width:760px;margin:10px auto 18px;text-align:center"><h2 style="margin-bottom:8px">Load the ${esc(what)} starter</h2><p class="muted" style="margin-bottom:14px">${text || 'This workspace has nothing here yet. Load a ready-made starter you can edit, or add your own records.'}</p><button class="btn primary" data-starter="${esc(cols.join(','))}">Load ${esc(what)} starter</button></div>`;
 };
 SC.mountStarter = function (el) {
   $$('[data-starter]', el).forEach((b) => b.onclick = () => {
@@ -42,7 +42,10 @@ V.company = function (el) {
 /* ================= EXECUTIVE OVERVIEW ================= */
 V.exec = function (el) {
   const d = store.data, c = store.company(), f = SC.finance(store.fin()), fin = store.fin();
-  const needs = ['roleitems', 'okrs', 'risks', 'cadence', 'budgets'].filter((k) => !d[k].length);
+  const OPS = ['roleitems', 'okrs', 'risks', 'cadence', 'budgets'];
+  const needs = OPS.filter((k) => !d[k].length);
+  const gap = SC.opsStarter(d, store.cfg()), gaps = OPS.filter((k) => gap[k] && d[k].length);
+  const gapRoles = SC.ROLES.filter((r) => gaps.some((k) => (gap[k] || []).some((x) => (x.cat || x.role) === r)));
   const card = (r) => {
     const L = d.roleitems.filter((i) => i.cat === r), s = SC.summary(L, [r])[r];
     const ok = d.okrs.filter((o) => o.role === r), okp = ok.length ? ok.reduce((a, o) => a + SC.okrCalc(o).prog, 0) / ok.length : null;
@@ -61,7 +64,7 @@ V.exec = function (el) {
   const comp = d.compliance.map((x) => SC.compCalc(x).status);
   const pipe = d.opps.map(SC.oppCalc).filter((o) => o.open);
   const fnd = SC.summary(d.roleitems.filter((i) => i.cat === 'Foundation'), ['Foundation']).Foundation;
-  el.innerHTML = `${needs.length ? SC.starterCard(needs, 'executive operations') : ''}
+  el.innerHTML = `${needs.length ? SC.starterCard(needs, 'executive operations') : gaps.length && gapRoles.length ? SC.starterCard(gaps, gapRoles.join(', ') + ' plan', 'The ' + esc(gapRoles.join(', ')) + ' role has no ' + esc(gaps.map((k) => ({ roleitems: 'responsibilities', okrs: 'OKR', risks: 'risks', cadence: 'meetings', budgets: 'budget line' })[k]).join(', ')) + ' yet. Load the starter set; nothing you already have is changed' + (gaps.includes('budgets') ? ' except the People / HR budget line moving to the CHRO' : '') + '.') : ''}
   <div class="tiles" style="margin-bottom:16px">
     <div class="tile ${!SC.num(fin.cash) ? '' : f.runway < minR ? 'hot' : 'good'}"><span class="lab">Cash runway</span><span class="num">${runwayTxt}</span><span class="sub">months · floor ${minR}</span></div>
     <div class="tile"><span class="lab">Monthly burn</span><span class="num">${f.burn ? SC.money(f.burn, 1) : '$0'}</span><span class="sub">${f.burn ? 'net of gross margin' : 'cash-flow positive or not entered'}</span></div>
@@ -112,7 +115,7 @@ SC.insights = () => execAlerts().filter((i) => i.hot).concat(baseInsights());
 ['cfo', 'coo', 'cgo', 'cmo', 'cto', 'chro', 'foundation'].forEach((key) => {
   V[key] = function (el) {
     const r = SC.KEY_CAT[key], d = store.data;
-    if (!d.roleitems.some((i) => i.cat === r)) { el.innerHTML = SC.starterCard(['roleitems'], 'executive responsibilities'); const w = document.createElement('div'); el.appendChild(w); SC.mountStarter(el); SC.views.checklist(w, key); return; }
+    if (!d.roleitems.some((i) => i.cat === r)) { el.innerHTML = SC.starterCard(r === 'Foundation' ? ['roleitems'] : ['roleitems', 'okrs', 'risks', 'cadence', 'budgets'], 'executive responsibilities', r === 'Foundation' ? '' : 'Loads the ' + esc(r) + ' responsibilities plus a starter OKR, risks, operating meetings and budget line, set up the same way as the other executives. Nothing you already have is changed' + (r === 'CHRO' ? ' except the People / HR budget line moving to the CHRO' : '') + '.'); const w = document.createElement('div'); el.appendChild(w); SC.mountStarter(el); SC.views.checklist(w, key); return; }
     const head = document.createElement('div'), body = document.createElement('div');
     el.append(head, body);
     if (r === 'Foundation') {
@@ -126,6 +129,16 @@ SC.insights = () => execAlerts().filter((i) => i.hot).concat(baseInsights());
       $$('[data-okr]', head).forEach((b) => b.onclick = () => SC.editOkr(b.dataset.okr));
       $$('[data-risk]', head).forEach((b) => b.onclick = () => SC.editRisk(b.dataset.risk));
       const n = $('[data-newokr]', head); if (n) n.onclick = () => SC.editOkr(null, r);
+      if (r === 'CHRO' && SC.peopleSummary) {
+        const p = SC.peopleSummary(), pos = d.positions || [], stuck = pos.filter((x) => x.status !== 'Filled' && x.startDate && x.startDate < SC.todayStr());
+        const extra = document.createElement('div'); extra.className = 'tiles'; extra.style.marginBottom = '16px';
+        extra.innerHTML = `<a class="tile" href="#people"><span class="lab">Headcount now</span><span class="num">${p.filled}</span><span class="sub">filled roles · People &amp; headcount →</span></a>
+          <a class="tile" href="#people"><span class="lab">Open &amp; planned</span><span class="num">${p.open}</span><span class="sub">${p.next90} starting in 90 days</span></a>
+          <a class="tile ${stuck.length ? 'hot' : ''}" href="#people"><span class="lab">Past start date</span><span class="num">${stuck.length}</span><span class="sub">open roles behind plan</span></a>
+          <a class="tile" href="#scenarios"><span class="lab">Loaded payroll</span><span class="num">${SC.money(p.payNow, 1)}</span><span class="sub">per year now · ${SC.money(p.pay12, 1)} in 12 months</span></a>
+          <a class="tile" href="#raci"><span class="lab">People in the matrix</span><span class="num">${store.methods ? (store.methods().people || []).length : 0}</span><span class="sub">Responsibility matrix →</span></a>`;
+        head.appendChild(extra);
+      }
     }
     SC.views.checklist(body, key);
   };
@@ -147,7 +160,7 @@ V.okrs = function (el) {
   SC.mountStarter(el);
   $('#okrQ').onchange = (e) => { ui.okrQ = e.target.value; SC.render(); };
   $('#okrAdd').onclick = () => SC.editOkr(null);
-  $('#okrAsk').onclick = () => SC.openCopilot('Draft next quarter’s OKRs for the CFO, COO, CGO, CMO and CTO based on our responsibilities, risks, pipeline and KPIs. One objective each with 2–3 measurable key results (start, target, unit). Present them for my review.');
+  $('#okrAsk').onclick = () => SC.openCopilot('Draft next quarter’s OKRs for the CFO, COO, CGO, CMO, CTO and CHRO based on our responsibilities, risks, pipeline and KPIs. One objective each with 2–3 measurable key results (start, target, unit). Present them for my review.');
   $$('[data-okr]', el).forEach((b) => b.onclick = () => SC.editOkr(b.dataset.okr));
 };
 SC.editOkr = function (id, role) {

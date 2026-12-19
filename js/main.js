@@ -19,7 +19,7 @@ const ROUTES = [
   { id: 'evidence', label: 'Weekly evidence', group: 'AI workflow', icon: 'ev', sub: 'Weekly data input — the facts behind every update' },
   { id: 'recommendations', label: 'AI recommendations', group: 'AI workflow', icon: 'ai', sub: 'Proposed updates awaiting your decision' },
   { id: 'decisions', label: 'Decision log', group: 'AI workflow', icon: 'dec', sub: 'Decision & approval log with outcome reviews' },
-  { id: 'exec', label: 'Executive overview', group: 'Executive ops', icon: 'exec', sub: 'CFO, COO, CGO, CMO and CTO — plans, risks, budgets and rhythm in one view' },
+  { id: 'exec', label: 'Executive overview', group: 'Executive ops', icon: 'exec', sub: 'CFO, COO, CGO, CMO, CTO and CHRO — plans, risks, budgets and rhythm in one view' },
   { id: 'cfo', label: 'CFO plan', group: 'Executive ops', icon: 'fin', sub: 'Chief Financial Officer responsibilities' },
   { id: 'coo', label: 'COO plan', group: 'Executive ops', icon: 'ops', sub: 'Chief Operating Officer responsibilities' },
   { id: 'cgo', label: 'CGO plan', group: 'Executive ops', icon: 'sales', sub: 'Chief Growth Officer responsibilities' },
@@ -156,7 +156,7 @@ SC.guide = function () {
   <li><span><b>Let Copilot propose; you decide.</b> Copilot (or the rule-based assistant) drafts recommendations. Approve to apply the change to the checklist and log the decision with an outcome review date.</span></li>
   <li><span><b>Measure.</b> Enter weekly KPI actuals and keep the Benchmark Selector current so pipeline coverage and budget balance stay true.</span></li>
   <li><span><b>Brief the team on Monday.</b> The Monday brief writes itself from approvals, priorities and the decision queue — edit, copy, send. Use “Add to Outlook” links to put every follow-up on the calendar.</span></li></ol>
-  <p class="small" style="margin-top:14px"><b>Running the whole company?</b> Start at <a href="#company" data-close>Company setup</a>, then the <a href="#exec" data-close>Executive overview</a> for CFO, COO, CGO, CMO and CTO plans, the GovCon pipeline and <a href="#integrations" data-close>Integrations</a>.</p><p class="small muted" style="margin-top:8px">Shortcuts: Ctrl/⌘ K search · Esc closes panels · drag tiles in Customize dashboard · drag cards on checklist boards.</p>
+  <p class="small" style="margin-top:14px"><b>Running the whole company?</b> Start at <a href="#company" data-close>Company setup</a>, then the <a href="#exec" data-close>Executive overview</a> for CFO, COO, CGO, CMO, CTO and CHRO plans, the GovCon pipeline and <a href="#integrations" data-close>Integrations</a>.</p><p class="small muted" style="margin-top:8px">Shortcuts: Ctrl/⌘ K search · Esc closes panels · drag tiles in Customize dashboard · drag cards on checklist boards.</p>
   <div class="row" style="margin-top:16px;flex-wrap:wrap"><button class="btn ghost" data-close>Close</button><span class="spacer"></span><a class="btn" href="#guide" data-close>Read the user guide</a><a class="btn primary" href="#start" data-close>Get started — step by step</a></div>`);
 };
 

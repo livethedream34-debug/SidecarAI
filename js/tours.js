@@ -41,7 +41,7 @@ T.aiflow = { title: 'Evidence → recommendations → decisions', route: 'eviden
   { kind: 'end', dur: 5, title: 'Run it every week', sub: 'AI workflow → Weekly evidence', cap: 'Evidence on Friday, decisions on Monday.' }
 ] };
 T.exec = { title: 'Executive overview', route: 'exec', scenes: [
-  { kind: 'title', dur: 5, icon: 'exec', title: 'Executive operations', sub: 'CFO · COO · CGO · CMO · CTO', cap: 'Executive ops plans and tracks what each executive is responsible for.' },
+  { kind: 'title', dur: 5, icon: 'exec', title: 'Executive operations', sub: 'CFO · COO · CGO · CMO · CTO · CHRO', cap: 'Executive ops plans and tracks what each executive is responsible for.' },
   { kind: 'tiles', dur: 8, head: 'One card per executive', tiles: [['CFO', '71%', '2 risks · runway 14 mo'], ['COO', '55%', '1 blocked', 1], ['CGO', '62%', 'pipeline 2.4x'], ['CMO', '48%', 'OKR at risk', 1], ['CTO', '66%', 'next: arch review']], cap: 'Each card shows responsibility completion, OKR progress, open risks, budget and the next meeting.' },
   { kind: 'table', dur: 8, head: 'CFO plan', cols: ['ID', 'Responsibility', 'Status'], rows: [['CFO-01', '13-week cash forecast', C('In Progress')], ['CFO-02', 'Close books by day 5', C('At Risk')], ['CFO-03', 'Indirect rate model', C('Not Started')]], change: { row: 1, from: 'At Risk', to: 'In Progress', at: 4 }, cap: 'Open any role’s plan to work its responsibilities, with owners, dates and KPIs.' },
   { kind: 'points', dur: 7, head: 'Company alerts', items: ['Runway below the 12-month minimum', 'SAM.gov registration renews in 21 days', 'Board deck due Friday'], cap: 'Company alerts put the hottest executive issues at the top of the overview.' },

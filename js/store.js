@@ -149,7 +149,7 @@ S.bulk = async function (d, onProgress) {
   for (const [c, r] of jobs) {
     const list = S.data[c]; const i = list.findIndex((x) => x.id === r.id);
     if (i >= 0) list[i] = r; else list.push(r);
-    if (S.mode === 'db') { await dbWrite(c, r.id, r); if (++n % 10 === 0) await new Promise((res) => setTimeout(res, 150)); }
+    if (S.mode === 'db') { await dbWrite(c, r.id, r); if ((n + 1) % 10 === 0) await new Promise((res) => setTimeout(res, 150)); }
     onProgress && onProgress(++n, jobs.length);
   }
   COLS.forEach(sortCol);

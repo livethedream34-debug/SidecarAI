@@ -24,7 +24,7 @@ const provName = (id) => (PROVIDERS.find((p) => p.id === id) || { name: 'your AI
 
 const QUERIES = [
   { id: 'weekly', name: 'Weekly growth review', task: 'Review this week’s checklists, KPIs, evidence and decisions. Find what is overdue, at risk or under-evidenced, and propose specific status, next-action, owner and date changes for the checklist items that need them most (up to 10).' },
-  { id: 'exec', name: 'Executive OKR & risk review', task: 'Review executive responsibilities, OKRs, risks, budgets and the operating cadence for the CFO, COO, CGO, CMO and CTO. Flag what is off track and propose changes to the executive responsibilities that would most improve the quarter (up to 10).' },
+  { id: 'exec', name: 'Executive OKR & risk review', task: 'Review executive responsibilities, OKRs, risks, budgets and the operating cadence for the CFO, COO, CGO, CMO, CTO and CHRO. Flag what is off track and propose changes to the executive responsibilities that would most improve the quarter (up to 10).' },
   { id: 'pipeline', name: 'Pipeline & bid/no-bid review', task: 'Review the capture pipeline, contracts and compliance. Summarise weighted pipeline health, the pursuits that most deserve proposal spend, deadlines at risk and renewals due. Propose checklist changes only where the data supports them.' },
   { id: 'custom', name: 'Your own question', task: '' }
 ];
